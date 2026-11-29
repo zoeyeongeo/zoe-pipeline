@@ -68,6 +68,27 @@ printf '%s' "$ctx" | paths_ok 5; check "정상 설정: 상세 경로 5개가 실
 [[ $ctx != *$'\r'* ]]; check "정상 설정: CR 제거됨" $?
 [[ $ctx != *"출처:"* ]]; check "정상 설정: 주입 출력에 출처: 줄 없음" $?
 grep -q "^- 출처:" "$ROOT/rules/common.md"; check "출처: 줄은 규칙 파일에 남아 있음" $?
+notes_in_ctx() { # $1 본문, $2 기대 개수, $3… 규칙 파일. `출처:` 아닌 `>` 줄이 모두 본문에 있는가
+  local c="$1" want="$2" f l n=0 miss=0; shift 2
+  for f in "$@"; do
+    while IFS= read -r l || [ -n "$l" ]; do
+      l="${l%$'\r'}"
+      case "$l" in "> 출처:"*) continue ;; "> "*) n=$((n+1)); [[ $c == *"${l#> }"* ]] || { echo "  없음: $l"; miss=1; } ;; esac
+    done < "$f"
+  done
+  [ "$n" -eq "$want" ] || echo "  안내 줄 ${n}개 (기대 $want)"
+  [ "$n" -eq "$want" ] && [ "$miss" -eq 0 ]
+}
+R="$ROOT/rules"
+notes_in_ctx "$ctx" 5 "$R/common.md" "$R/bugs.md" "$R/unity-style.md" "$R/unity-assets.md" "$R/commit.md"; check "정상 설정: 파일 머리 안내 줄(출처 제외) 5개 주입" $?
+src_hit=0
+for spec in bugs.md:4 commit.md:4 unity-style.md:3; do
+  l="$(sed -n "${spec#*:}p" "$R/${spec%%:*}")"; l="${l%$'\r'}"
+  [[ $l == "> 출처:"* ]] || { echo "  ${spec}이 출처 줄이 아님: $l"; src_hit=1; }
+  [[ $ctx != *"${l#> 출처: }"* ]] || { echo "  주입됨: $spec"; src_hit=1; }
+done
+[ "$src_hit" -eq 0 ]; check "정상 설정: 안내 출처 줄(bugs:4, commit:4, unity-style:3) 주입 안 함" $?
+! grep -q "승인 필요" "$R"/*.md; check "rules/*.md에 초안 표시(승인 필요) 0개" $?
 
 # 3. 버전 불일치 + 모르는 mode → 경고, learn으로 대체
 mkdir -p "$TMP/old/.claude"
@@ -89,6 +110,14 @@ ctx="$(run_hook "$TMP/unreal" | ctx_of)"
 [[ $ctx == *$'\n'"W-001 "* && $ctx == *$'\n'"B-001 "* && $ctx == *$'\n'"G-001 "* && $ctx != *"C-003"* && $ctx != *"A-003"* ]]; check "unreal: 공통 규칙만" $?
 printf '%s' "$ctx" | paths_ok 3; check "unreal: 상세 경로 3개(W·B·G)가 실제 파일" $?
 [[ $ctx == *"커밋 금지"* ]]; check "unreal: never 커밋 문구" $?
+notes_in_ctx "$ctx" 2 "$R/common.md" "$R/bugs.md" "$R/commit.md"; check "unreal: 공통 파일 안내 줄 2개 주입" $?
+u_hit=0
+for f in "$R"/unity-*.md; do
+  while IFS= read -r l; do
+    l="${l%$'\r'}"; case "$l" in "> 출처:"*) ;; "> "*) [[ $ctx != *"${l#> }"* ]] || { echo "  주입됨: $l"; u_hit=1; } ;; esac
+  done < "$f"
+done
+[ "$u_hit" -eq 0 ]; check "unreal: unity-* 안내 줄 없음" $?
 
 # 5. 경로에 공백
 mkdir -p "$TMP/my project/.claude"

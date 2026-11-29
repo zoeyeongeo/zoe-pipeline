@@ -97,7 +97,7 @@ strip_source() {
 # hook 출력(additionalContext)은 10,000자를 넘으면 파일 경로 + 앞 2,000자 미리보기로만 들어간다.
 # 그래서 규칙 파일 전체가 아니라 MUST는 규칙·예외 줄만, 나머지는 제목 한 줄 색인만 넣고
 # 상세는 파일 경로를 알려 읽게 한다. 문구는 rules/*.md에서 그대로 뽑는다 (hook에 따로 적지 않는다).
-must=""; index=""; files=""
+must=""; index=""; files=""; notes=""
 r_id=""; r_title=""; r_sev=""; r_rule=""; r_exc=""
 
 emit_rule() {
@@ -112,10 +112,13 @@ emit_rule() {
 }
 
 # $1 규칙 파일 내용, $2 그 파일 경로
+# 첫 규칙(### ) 전의 `> ` 줄은 그 파일의 모든 규칙에 걸리는 안내라, 고르지 않고 전부 넣는다.
+# (`> 출처:`는 strip_source에서 이미 빠짐. 머리 글자는 첫 규칙 ID에서 알게 되므로 끝에 붙인다)
 parse_rules() {
-  local line field="" prefix=""
+  local line field="" prefix="" head="" h
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
+      "> "*) [ -n "$prefix" ] || head+="${line#> }"$'\n' ;;
       "### "*)
         emit_rule
         line="${line#\#\#\# }"; r_id="${line%% *}"; r_title="${line#* }"
@@ -130,6 +133,9 @@ parse_rules() {
     esac
   done <<< "$1"
   emit_rule
+  if [ -n "$prefix" ] && [ -n "$head" ]; then
+    while IFS= read -r h; do notes+="- ${prefix}- 파일 안내: ${h}"$'\n'; done <<< "${head%$'\n'}"
+  fi
   [ -n "$prefix" ] && files+="- ${prefix}-: $2"$'\n'
   return 0
 }
@@ -142,6 +148,9 @@ for name in common bugs "${engine}-style" "${engine}-assets" commit; do
   fi
 done
 
+if [ -n "$notes" ]; then
+  ctx+=$'\n'"## 규칙 파일 안내 (그 파일의 모든 규칙에 걸림)"$'\n'"${notes}"
+fi
 ctx+=$'\n'"## MUST 규칙"$'\n'"${must}"
 ctx+=$'\n'"## 나머지 규칙 색인 (SHOULD·NIT, 제목만)"$'\n'"${index}"
 ctx+=$'\n'"## 규칙 상세 읽는 법"$'\n'

@@ -15,6 +15,26 @@ run_hook() { # 프로젝트 폴더 → stdout
   CLAUDE_PLUGIN_ROOT="$ROOT" CLAUDE_PROJECT_DIR="$1" bash "$HOOK" session-start
 }
 # Windows python은 print가 줄바꿈을 CRLF로 바꾸고 stdin을 cp949로 읽는다 → UTF-8 바이트로 직접 읽고 쓴다
+# 글자 수는 유니코드 글자로 센다 (wc -c는 바이트, Git Bash의 wc -m은 로캘에 따라 바이트를 셀 수 있음)
+char_count() { python3 -c 'import sys; print(len(sys.stdin.buffer.read().decode("utf-8")))'; }
+# additionalContext 제한은 10,000자. 넘으면 파일 경로 + 앞 2,000자 미리보기만 들어간다 → 70%를 예산으로
+BUDGET=7000
+# 규칙 파일의 모든 ID(### X-NNN)가 주입 본문에 줄 머리로 정확히 한 번
+ID_CHECK='
+import re,sys
+ctx=sys.stdin.buffer.read().decode("utf-8")
+ids=[m for f in sys.argv[1:] for m in re.findall(r"^### ([A-Z]-\d{3}) ", open(f,encoding="utf-8").read(), re.M)]
+bad=[i for i in ids if len(re.findall(r"^"+i+r" ", ctx, re.M))!=1]
+if bad or len(ids)!=45: print("  ids=%d bad=%s" % (len(ids), bad)); sys.exit(1)
+'
+# "- X-: 경로" 줄 → 경로 목록. 존재 확인은 bash로 한다 (테스트의 ROOT는 /c/… 형식이라 Windows python이 못 찾음)
+detail_paths() { local l; while IFS= read -r l; do [[ $l =~ ^-\ [A-Z]-:\ (.+)$ ]] && printf '%s\n' "${BASH_REMATCH[1]}"; done; }
+paths_ok() { # stdin: 본문, $1: 기대 개수
+  local p n=0 miss=0
+  while IFS= read -r p; do n=$((n+1)); [ -f "$p" ] || { echo "  없음: $p"; miss=1; }; done < <(detail_paths)
+  [ "$n" -eq "$1" ] || echo "  경로 ${n}개 (기대 $1)"
+  [ "$n" -eq "$1" ] && [ "$miss" -eq 0 ]
+}
 ctx_of() { python3 -c 'import json,sys; d=json.loads(sys.stdin.buffer.read().decode("utf-8")); sys.stdout.buffer.write(d["hookSpecificOutput"]["additionalContext"].encode("utf-8"))'; }
 
 # 0. run-hook.cmd는 ASCII만 (cmd가 LF 줄바꿈 + 멀티바이트 문자에서 줄을 잘못 자름, 0.2.1 버그)
@@ -32,8 +52,15 @@ printf '{\r\n  "pipeline": "%s",\r\n  "mode": "build",\r\n  "engine": "unity",\r
 out="$(run_hook "$TMP/ok")"
 ctx="$(printf '%s' "$out" | ctx_of)"; check "정상 설정: 유효한 JSON" $?
 for id in "W-001" "W-012" "B-001" "C-003" "C-021" "A-003" "G-003"; do
-  [[ $ctx == *"### $id"* ]]; check "정상 설정: $id 주입" $?
+  [[ $ctx == *$'\n'"$id "* ]]; check "정상 설정: $id 주입" $?
 done
+[[ $ctx == *$'\n'"W-001 MUST "*"예외: "* ]]; check "정상 설정: MUST는 규칙 전문 + 예외 줄" $?
+[[ $ctx == *$'\n'"C-016 SHOULD 직렬화 노출 방식"$'\n'* ]]; check "정상 설정: SHOULD는 제목 한 줄 색인" $?
+[[ $ctx != *"- 이유:"* && $ctx != *"- 강제:"* ]]; check "정상 설정: 이유·강제 칸 주입 안 함" $?
+n="$(printf '%s' "$ctx" | char_count)"
+[ "$n" -le "$BUDGET" ]; check "정상 설정(build): 본문 ${n}자 <= ${BUDGET}자" $?
+printf '%s' "$ctx" | python3 -c "$ID_CHECK" "$ROOT"/rules/*.md; check "정상 설정: rules/*.md의 모든 규칙 ID가 한 번씩 (45개)" $?
+printf '%s' "$ctx" | paths_ok 5; check "정상 설정: 상세 경로 5개가 실제 파일" $?
 [[ $ctx == *"build — "* ]]; check "정상 설정: build 모드 문구" $?
 [[ $ctx == *"쪽지시험은 사용자가 요청할 때만"* ]]; check "정상 설정: build 쪽지시험은 요청 시만" $?
 [[ $ctx == *"요청할 때만 커밋"* ]]; check "정상 설정: on-request 커밋 문구" $?
@@ -50,6 +77,8 @@ ctx="$(run_hook "$TMP/old" | ctx_of)"
 [[ $ctx == *"/zoe-pipeline:update"* ]]; check "버전 불일치: update 안내" $?
 [[ $ctx == *"turbo"* && $ctx == *"learn — "* ]]; check "모르는 mode → learn" $?
 [[ $ctx == *"커밋 금지"* ]]; check "commit 키 없음 → never" $?
+n="$(printf '%s' "$ctx" | char_count)"
+[ "$n" -le "$BUDGET" ]; check "learn + 경고: 본문 ${n}자 <= ${BUDGET}자" $?
 grep -q '"commit": "never"' "$ROOT/templates/pipeline.json"; check "템플릿 commit 기본값 never" $?
 grep -qF '| `commit` | `never`, `on-request` | `never` |' "$ROOT/skills/init/SKILL.md"; check "init commit 기본값 never" $?
 
@@ -57,7 +86,8 @@ grep -qF '| `commit` | `never`, `on-request` | `never` |' "$ROOT/skills/init/SKI
 mkdir -p "$TMP/unreal/.claude"
 printf '{ "pipeline": "%s", "engine": "unreal", "commit": "never" }' "$VER" > "$TMP/unreal/.claude/pipeline.json"
 ctx="$(run_hook "$TMP/unreal" | ctx_of)"
-[[ $ctx == *"### W-001"* && $ctx == *"### B-001"* && $ctx == *"### G-001"* && $ctx != *"### C-003"* ]]; check "unreal: 공통 규칙만" $?
+[[ $ctx == *$'\n'"W-001 "* && $ctx == *$'\n'"B-001 "* && $ctx == *$'\n'"G-001 "* && $ctx != *"C-003"* && $ctx != *"A-003"* ]]; check "unreal: 공통 규칙만" $?
+printf '%s' "$ctx" | paths_ok 3; check "unreal: 상세 경로 3개(W·B·G)가 실제 파일" $?
 [[ $ctx == *"커밋 금지"* ]]; check "unreal: never 커밋 문구" $?
 
 # 5. 경로에 공백

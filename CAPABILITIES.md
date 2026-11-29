@@ -5,7 +5,7 @@
 
 | ID | 층 | 무엇 | 어디 | 상태 | 근거 |
 |---|---|---|---|---|---|
-| P-001 | 1 | SessionStart 규칙 주입 (pipeline.json 있는 프로젝트만) | hooks/session-start | ✅ | superpowers |
+| P-001 | 1 | SessionStart 규칙 주입 (pipeline.json 있는 프로젝트만) — MUST 규칙·예외 줄 + 나머지 제목 색인 + 상세 파일 절대 경로, 7,000자 예산 | hooks/session-start | ✅ | superpowers |
 | P-002 | 1 | 규칙 ID + 심각도 + 강제 방식 형식 | rules/*.md | 📝 | 설계 8-2 |
 | P-003 | 2 | 프로젝트별 설정·버전 고정 (mode, engine, commit) | templates/pipeline.json | ✅ | 설계 8-1 |
 | P-004 | 2 | 버전 불일치 경고 | hooks/session-start | ✅ | 설계 8-12 적용 규칙 |

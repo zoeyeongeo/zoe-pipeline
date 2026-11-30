@@ -2,8 +2,9 @@
 
 질문 수준·컨디션과 무관하게 일정 수준 이상의 결과가 나오게 하는 개인 게임 개발용 Claude Code 플러그인.
 
-> **현재 0.6.5 — 구축 1단계 초안**
-> 규칙 주입, 템플릿, 프로젝트 적용·갱신 명령(`/zoe-pipeline:init`, `/zoe-pipeline:update`)이 있습니다. 개발 흐름 스킬(`/fix`, `/feature` 등)·검증 hook·분석기는 아직 없습니다 (`CAPABILITIES.md`의 ⏳ 항목).
+> **현재 1.0.0**
+> 1.0 — 규칙 주입·learn/build 모드·기록 템플릿이 실제 프로젝트(Unity)에서 한 바퀴 돈 상태. `/feature` 등 스킬·분석기는 이후 단계.
+> 지금 있는 것은 규칙 주입, 템플릿, 프로젝트 적용·갱신 명령(`/zoe-pipeline:init`, `/zoe-pipeline:update`), 외부 자료 대조 명령(`/zoe-pipeline:ingest`), 기능 끝 독립 리뷰 에이전트입니다. 개발 흐름 스킬(`/fix`, `/feature` 등)·검증 hook·분석기는 아직 없습니다 (`CAPABILITIES.md`의 ⏳ 항목).
 
 ## 설치
 
@@ -49,10 +50,20 @@ Windows에서는 Git for Windows(bash)가 필요합니다. 없으면 hook이 조
 
 | 키 | 값 | 뜻 |
 |---|---|---|
-| `pipeline` | `0.6.5` | 이 프로젝트가 맞춘 플러그인 버전. 설치본과 다르면 세션 시작 시 경고 |
+| `pipeline` | `1.0.0` | 이 프로젝트가 맞춘 플러그인 버전. 설치본과 다르면 세션 시작 시 경고 |
 | `mode` | `learn` / `build` | 게임플레이 코드를 누가 쓰는가의 기본값 |
 | `engine` | `unity` | `rules/<engine>-style.md`, `rules/<engine>-assets.md`를 주입 |
 | `commit` | `never` / `on-request` | 커밋 권한 |
+
+## 외부 자료 넣기
+
+글·영상 자막·다른 저장소·메모를 넣으면 파이프라인의 기능 목록(`CAPABILITIES.md`)·규칙과 대조해, 이미 있는 것 · 새로 넣을 만한 것 · 버릴 것으로 나눈 보고서를 만듭니다. 어느 프로젝트에서나 실행할 수 있습니다 (`pipeline.json` 불필요).
+
+```
+/zoe-pipeline:ingest https://example.com/article
+```
+
+보고서는 **실행한 사람의 홈 폴더에만** 저장됩니다 (`~/.claude/zoe-pipeline/intake/`). 작업 중인 프로젝트나 이 플러그인 저장소에는 쓰지 않고, 저장 폴더가 git 저장소 안이면 저장하지 않고 대화에만 보여 줍니다. 규칙·템플릿은 바꾸지 않습니다 — 반영은 직접 합니다.
 
 ## 구조
 
@@ -61,7 +72,8 @@ Windows에서는 Git for Windows(bash)가 필요합니다. 없으면 hook이 조
 | `.claude-plugin/` | 플러그인 매니페스트, 마켓플레이스 정의 |
 | `hooks/` | 세션 시작 시 규칙 주입. `run-hook.cmd`는 Windows·Unix 겸용 실행기 |
 | `rules/` | 1층 규칙. 작업(W) · 버그 패턴(B) · 코드(C) · 에셋(A) · 커밋(G) |
-| `skills/` | 명령. `init`(처음 적용), `update`(버전 올리기·값 변경) |
+| `agents/` | 독립 리뷰 에이전트 `reviewer` (작성 대화 없이 diff · spec · design · 규칙만 봄) |
+| `skills/` | 명령. `init`(처음 적용), `update`(버전 올리기·값 변경), `ingest`(외부 자료 대조 보고서, 홈 폴더에만 저장) |
 | `templates/` | 기능 기록(spec · design · review), learn 모드 과제지(assignment), 기본값 표, `pipeline.json`, 새 프로젝트용 CLAUDE.md 뼈대, 규정 체크리스트 |
 | `guides/` | 디버깅 절차, 형식 검증 정책(FORMAL_VERIFY) |
 | `metrics/` | 기준선 CSV 형식 |
@@ -92,7 +104,7 @@ Windows에서는 Git for Windows(bash)가 필요합니다. 없으면 hook이 조
 - 예외: 없음
 ```
 
-🔴 MUST 위반만 리뷰 게이트를 막습니다.
+🔴 MUST 위반만 리뷰 게이트를 막습니다. 기능 끝에 리뷰 에이전트(`agents/reviewer.md`)가 diff · spec · design · 규칙만 보고 검토하고, 🔴 MUST 지적이 남으면 기능을 완료로 처리하지 않습니다 (W-013).
 
 ## 테스트
 

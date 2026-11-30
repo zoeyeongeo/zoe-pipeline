@@ -148,5 +148,8 @@ grep -q '^name: reviewer$' "$REV"; check "reviewer: 에이전트 이름" $?
 grep -qF '파일을 고치거나 만들지 않는다' "$REV"; check "reviewer: 파일 안 고침" $?
 awk '/^### W-013 /,/^- 출처/' "$ROOT/rules/common.md" | grep -qF 'zoe-pipeline:reviewer'; check "W-013에 reviewer" $?
 
+# 8. 매니페스트 설명에 아직 없는 기능(CAPABILITIES ⏳)을 적지 않는다
+! grep -E '"description".*(/fix|/feature|기계적 검증)' "$ROOT/.claude-plugin/plugin.json" >/dev/null; check "plugin.json 설명에 없는 기능 없음" $?
+
 echo "---- $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

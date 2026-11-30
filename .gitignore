@@ -1,5 +1,5 @@
 
-# /ingest 보고서는 비공개 (Claude 프로젝트 문서에 보관)
+# /ingest 보고서는 비공개 (스킬은 홈 폴더에 저장. 혹시 여기 생겨도 커밋되지 않게)
 intake/
 
 # 프로젝트 기준선은 비공개 (실제 리뷰 내용). 형식은 baseline-template.csv

@@ -133,5 +133,20 @@ mkdir -p "$TMP/my project/.claude"
 cp "$TMP/ok/.claude/pipeline.json" "$TMP/my project/.claude/"
 run_hook "$TMP/my project" | ctx_of >/dev/null; check "경로 공백" $?
 
+# 6. /ingest 보고서는 저장소에 들어가지 않는다
+ING="$ROOT/skills/ingest/SKILL.md"
+grep -q '^disable-model-invocation: true$' "$ING"; check "ingest: 사용자 실행만" $?
+grep -qF '~/.claude/zoe-pipeline/intake/' "$ING"; check "ingest: 홈 폴더 저장" $?
+grep -qF 'rev-parse --is-inside-work-tree' "$ING"; check "ingest: git 저장소 안이면 저장 안 함" $?
+grep -qx 'intake/' "$ROOT/.gitignore"; check ".gitignore에 intake/" $?
+[ -z "$(git -C "$ROOT" ls-files | grep -i '^intake/\|/intake/')" ]; check "추적 파일에 intake/ 없음" $?
+
+# 7. 리뷰 에이전트 — 작성 대화 없이 정해진 입력만, 파일은 고치지 않음, W-013과 연결
+REV="$ROOT/agents/reviewer.md"
+grep -q '^name: reviewer$' "$REV"; check "reviewer: 에이전트 이름" $?
+[ "$(grep -cE '^[1-4]\. (프로젝트 루트 경로|diff 범위|기능 기록 폴더|규칙 파일 경로)' "$REV")" -eq 4 ]; check "reviewer: 입력 4가지" $?
+grep -qF '파일을 고치거나 만들지 않는다' "$REV"; check "reviewer: 파일 안 고침" $?
+awk '/^### W-013 /,/^- 출처/' "$ROOT/rules/common.md" | grep -qF 'zoe-pipeline:reviewer'; check "W-013에 reviewer" $?
+
 echo "---- $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -18,19 +18,19 @@
 | P-012 | 3 | 설계 대안 + 구현 단계 담당자 + 수정 파일 목록 | templates/design.md | 📝 | 설계 6-3 |
 | P-013 | 3 | learn / build 모드 주입 | hooks/session-start | ✅ | 설계 7장 |
 | P-014 | 3 | /fix → /feature 승격 기준 E1~E5 | (설계 6-1) | ⏳ 3단계 | 설계 6-1 |
-| P-015 | 3 | /fix, /feature, /bootstrap, /ingest 스킬 | skills/ | ⏳ 3단계 | 질문+승인 1회 묶음을 기본 흐름으로 (2026-11-30 가드·반격 회고) |
+| P-015 | 3 | /fix, /feature, /bootstrap 스킬 | skills/ | ⏳ 3단계 | 질문+승인 1회 묶음을 기본 흐름으로 (2026-11-30 가드·반격 회고) |
 | P-016 | 3 | 확인 증거: R-ID별 확인 방법(증명 — 코드 추적 → 예외로 형식 검증 · 시연 1회 · 측정은 예외) + 기준, 숫자 목표, 충돌 시 우선순위 | templates/spec.md, W-012 | 📝 | intake 2026-11-21, 회고 2026-11-24, intake 2026-11-24 |
 | P-017 | 3 | learn 모드 과제지: 결과로 확인되는 조건 · 맞물리는 지점만, 힌트 3단계(요청 시) 기록 | templates/assignment.md | 📝 | 회고 2026-11-24 (수행평가 형식) |
 | P-018 | 3 | learn 모드 같이 설계: AI는 문제·제약·영향 범위만, 사용자 안 먼저 → AI가 빈 곳·대안·위험 | templates/design.md, W-004 | 📝 | 회고 2026-11-24 |
 | P-019 | 3 | 쪽지시험: 기능 끝 객관식 3~5문항(이번 지적·함정·API 근거), 틀린 문항 기록 | templates/review.md | 📝 | 회고 2026-11-24 |
-| P-020 | 4 | 독립 리뷰 에이전트 (심각도·규칙 ID·확인 필요) | agents/reviewer.md | ⏳ 3단계, 형식만 templates/review.md | superpowers, cs-review. 조건: 작성 대화·추론을 넘기지 않고 diff·spec·design만 준다 (intake 2026-11-21) |
+| P-020 | 4 | 독립 리뷰 에이전트 (심각도·규칙 ID·확인 필요) | agents/reviewer.md, W-013 | ✅ (🔴 MUST 남으면 완료 아님) | superpowers, cs-review. 조건: 작성 대화·추론을 넘기지 않고 diff·spec·design·규칙 경로만 준다 (intake 2026-11-21) |
 | P-024 | 4 | review.md 필수(없으면 기능 완료 아님) + 머리 줄(플러그인 버전 · 모델 · 모드, 토큰 메인/리뷰 — 사용자가 적음, 모르면 "미측정") | templates/review.md, W-013 | 📝 | 회고 2026-11-24, intake 2026-11-24 (모델명) |
 | P-025 | 4 | 주석 판정 5문항(가치 · 무엇 반복 · 과정·독백 · 위치 · 길이) + `yap(문항 번호)` 꼬리표 — 규칙 ID는 그대로, NIT, 고칠지는 사람이 정함 | templates/review.md, C-008 | 📝 | intake 2026-11-25 |
 | P-021 | 4 | 컴파일 hook (Unity CLI) | hooks/ | ⏳ 2단계 | 설계 8-4 |
 | P-022 | 4 | 커스텀 Roslyn 분석기 | analyzers/ | ⏳ 2단계 | 설계 8-4 |
 | P-023 | 4 | 범위 이탈 검사 | hooks/ | ⏳ 2단계 (지금은 W-006 문서) | intake 2026-11-18 |
 | P-030 | — | 지표: 기준선 CSV 형식 | metrics/ | 📝 | 설계 8-11 |
-| P-031 | — | 외부 자료 반영 보고서 (비공개) | 저장소 밖 — Claude 프로젝트 문서 `claude/intake/` | 📝 손으로 실행 | 설계 8-12 |
+| P-031 | — | 외부 자료 반영 보고서 `/zoe-pipeline:ingest` (비공개 — 실행한 사람의 홈 폴더 `~/.claude/zoe-pipeline/intake/`에만 저장, git 저장소 안이면 저장 안 함, 반영은 사람이) | skills/ingest | ✅ | 설계 8-12, 사용자 요청 1.0.0 (다른 사람도 쓰되 자료는 본인만) |
 | P-032 | — | 디버깅 절차 | guides/debugging.md | 📝 | 기존 두 프로젝트 |
 | P-033 | — | 형식 검증 정책 (언제 쓰고 언제 안 쓰나, 기존 확인 우선) | guides/FORMAL_VERIFY.md | 📝 | 기존 두 프로젝트, intake 2026-11-24 |
 

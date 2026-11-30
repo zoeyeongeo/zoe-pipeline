@@ -18,7 +18,7 @@
 | P-012 | 3 | 설계 대안 + 구현 단계 담당자 + 수정 파일 목록 | templates/design.md | 📝 | 설계 6-3 |
 | P-013 | 3 | learn / build 모드 주입 | hooks/session-start | ✅ | 설계 7장 |
 | P-014 | 3 | /fix → /feature 승격 기준 E1~E5 | (설계 6-1) | ⏳ 3단계 | 설계 6-1 |
-| P-015 | 3 | /fix, /feature, /bootstrap, /ingest 스킬 | skills/ | ⏳ 3단계 | — |
+| P-015 | 3 | /fix, /feature, /bootstrap, /ingest 스킬 | skills/ | ⏳ 3단계 | 질문+승인 1회 묶음을 기본 흐름으로 (2026-11-30 가드·반격 회고) |
 | P-016 | 3 | 확인 증거: R-ID별 확인 방법(증명 — 코드 추적 → 예외로 형식 검증 · 시연 1회 · 측정은 예외) + 기준, 숫자 목표, 충돌 시 우선순위 | templates/spec.md, W-012 | 📝 | intake 2026-11-21, 회고 2026-11-24, intake 2026-11-24 |
 | P-017 | 3 | learn 모드 과제지: 결과로 확인되는 조건 · 맞물리는 지점만, 힌트 3단계(요청 시) 기록 | templates/assignment.md | 📝 | 회고 2026-11-24 (수행평가 형식) |
 | P-018 | 3 | learn 모드 같이 설계: AI는 문제·제약·영향 범위만, 사용자 안 먼저 → AI가 빈 곳·대안·위험 | templates/design.md, W-004 | 📝 | 회고 2026-11-24 |

@@ -80,7 +80,7 @@ notes_in_ctx() { # $1 본문, $2 기대 개수, $3… 규칙 파일. `출처:` �
   [ "$n" -eq "$want" ] && [ "$miss" -eq 0 ]
 }
 R="$ROOT/rules"
-notes_in_ctx "$ctx" 5 "$R/common.md" "$R/bugs.md" "$R/unity-style.md" "$R/unity-assets.md" "$R/commit.md"; check "정상 설정: 파일 머리 안내 줄(출처 제외) 5개 주입" $?
+notes_in_ctx "$ctx" 6 "$R/common.md" "$R/bugs.md" "$R/unity-style.md" "$R/unity-assets.md" "$R/commit.md"; check "정상 설정: 파일 머리 안내 줄(출처 제외) 6개 주입" $?
 src_hit=0
 for spec in bugs.md:4 commit.md:4 unity-style.md:3; do
   l="$(sed -n "${spec#*:}p" "$R/${spec%%:*}")"; l="${l%$'\r'}"
@@ -89,6 +89,14 @@ for spec in bugs.md:4 commit.md:4 unity-style.md:3; do
 done
 [ "$src_hit" -eq 0 ]; check "정상 설정: 안내 출처 줄(bugs:4, commit:4, unity-style:3) 주입 안 함" $?
 ! grep -q "승인 필요" "$R"/*.md; check "rules/*.md에 초안 표시(승인 필요) 0개" $?
+g003="$(printf '%s
+' "$ctx" | grep '^G-003 ')"
+[[ $g003 == *"한 줄 명령"* && $g003 == *"AI 서명 줄"*"넣지 않는다"* ]]; check "정상 설정: G-003에 한 줄 명령 · AI 서명 줄 넣지 않음" $?
+[[ $ctx == *$'
+'"W-001 MUST "*"설계 승인을 한 번에 묻는다"* ]]; check "정상 설정: W-001 질문+승인 한 번에" $?
+[[ $ctx == *"- C- 파일 안내: 컴파일 확인(W-008)"*"script eval"* ]]; check "정상 설정: Unity 컴파일 확인 안내 주입" $?
+! grep -qE 'script eval|recompile|if \(\$\?\)' "$R/common.md" "$R/commit.md"; check "common.md·commit.md에 Unity·셸 전용 내용 없음" $?
+grep -q '^- 피드백(' "$ROOT/templates/spec.md"; check "templates/spec.md에 피드백( 줄" $?
 
 # 3. 버전 불일치 + 모르는 mode → 경고, learn으로 대체
 mkdir -p "$TMP/old/.claude"

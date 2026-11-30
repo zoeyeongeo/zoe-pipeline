@@ -25,7 +25,7 @@ import re,sys
 ctx=sys.stdin.buffer.read().decode("utf-8")
 ids=[m for f in sys.argv[1:] for m in re.findall(r"^### ([A-Z]-\d{3}) ", open(f,encoding="utf-8").read(), re.M)]
 bad=[i for i in ids if len(re.findall(r"^"+i+r" ", ctx, re.M))!=1]
-if bad or len(ids)!=45: print("  ids=%d bad=%s" % (len(ids), bad)); sys.exit(1)
+if bad or len(ids)!=47: print("  ids=%d bad=%s" % (len(ids), bad)); sys.exit(1)
 '
 # "- X-: 경로" 줄 → 경로 목록. 존재 확인은 bash로 한다 (테스트의 ROOT는 /c/… 형식이라 Windows python이 못 찾음)
 detail_paths() { local l; while IFS= read -r l; do [[ $l =~ ^-\ [A-Z]-:\ (.+)$ ]] && printf '%s\n' "${BASH_REMATCH[1]}"; done; }
@@ -59,7 +59,7 @@ done
 [[ $ctx != *"- 이유:"* && $ctx != *"- 강제:"* ]]; check "정상 설정: 이유·강제 칸 주입 안 함" $?
 n="$(printf '%s' "$ctx" | char_count)"
 [ "$n" -le "$BUDGET" ]; check "정상 설정(build): 본문 ${n}자 <= ${BUDGET}자" $?
-printf '%s' "$ctx" | python3 -c "$ID_CHECK" "$ROOT"/rules/*.md; check "정상 설정: rules/*.md의 모든 규칙 ID가 한 번씩 (45개)" $?
+printf '%s' "$ctx" | python3 -c "$ID_CHECK" "$ROOT"/rules/*.md; check "정상 설정: rules/*.md의 모든 규칙 ID가 한 번씩 (47개)" $?
 printf '%s' "$ctx" | paths_ok 5; check "정상 설정: 상세 경로 5개가 실제 파일" $?
 [[ $ctx == *"build — "* ]]; check "정상 설정: build 모드 문구" $?
 [[ $ctx == *"쪽지시험은 사용자가 요청할 때만"* ]]; check "정상 설정: build 쪽지시험은 요청 시만" $?
@@ -80,7 +80,7 @@ notes_in_ctx() { # $1 본문, $2 기대 개수, $3… 규칙 파일. `출처:` �
   [ "$n" -eq "$want" ] && [ "$miss" -eq 0 ]
 }
 R="$ROOT/rules"
-notes_in_ctx "$ctx" 6 "$R/common.md" "$R/bugs.md" "$R/unity-style.md" "$R/unity-assets.md" "$R/commit.md"; check "정상 설정: 파일 머리 안내 줄(출처 제외) 6개 주입" $?
+notes_in_ctx "$ctx" 7 "$R/common.md" "$R/bugs.md" "$R/unity-style.md" "$R/unity-assets.md" "$R/commit.md"; check "정상 설정: 파일 머리 안내 줄(출처 제외) 7개 주입" $?
 src_hit=0
 for spec in bugs.md:4 commit.md:4 unity-style.md:3; do
   l="$(sed -n "${spec#*:}p" "$R/${spec%%:*}")"; l="${l%$'\r'}"
@@ -98,6 +98,15 @@ g003="$(printf '%s
 [[ $ctx == *"- C- 파일 안내: 컴파일 확인(W-008)"*"script eval"* ]]; check "정상 설정: Unity 컴파일 확인 안내 주입" $?
 ! grep -qE 'script eval|recompile|if \(\$\?\)' "$R/common.md" "$R/commit.md"; check "common.md·commit.md에 Unity·셸 전용 내용 없음" $?
 grep -q '^- 피드백(' "$ROOT/templates/spec.md"; check "templates/spec.md에 피드백( 줄" $?
+for id in W-014 W-015; do
+  [[ $ctx == *$'
+'"$id SHOULD "* ]]; check "정상 설정: $id SHOULD 주입" $?
+done
+[ "$(grep -c '^### W-' "$R/common.md")" -eq 15 ]; check "common.md W 규칙 15개" $?
+! grep -qE '렌더 텍스처|script eval|Artifact|아티팩트' "$R/common.md"; check "common.md에 Unity·도구 이름 없음 (W-014·W-015)" $?
+awk '/^### W-015 /,/^- 출처/' "$R/common.md" | grep -qF 'learn 모드는 페이지를 만들되 설계안·답은 넣지 않는다'; check "W-015에 learn 모드 설계안 넣지 않음" $?
+[[ $ctx == *"- A- 파일 안내: 미리보기(W-014)"* ]]; check "정상 설정: Unity 미리보기 안내 주입" $?
+grep -q '^보는 페이지:' "$ROOT/templates/design.md"; check "templates/design.md에 보는 페이지: 줄" $?
 
 # 3. 버전 불일치 + 모르는 mode → 경고, learn으로 대체
 mkdir -p "$TMP/old/.claude"

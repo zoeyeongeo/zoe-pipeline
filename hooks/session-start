@@ -76,7 +76,7 @@ ctx+="## 프로젝트 설정 (.claude/pipeline.json)"$'\n'
 ctx+="- 기본 모드: ${mode_text}"$'\n'
 ctx+="- 커밋: ${commit_text}"$'\n'
 ctx+="- 엔진: ${engine}"$'\n'
-ctx+="- 템플릿·가이드: ${PLUGIN_ROOT}/templates/, ${PLUGIN_ROOT}/guides/ (rules에서 templates/…라고 하면 이 경로)"$'\n'
+ctx+="- 플러그인 폴더: ${PLUGIN_ROOT}/ (rules의 templates/…·guides/…·tools/…는 이 아래)"$'\n'
 if [ -n "$warnings" ]; then
   ctx+=$'\n'"## 경고"$'\n'"${warnings}"
 fi

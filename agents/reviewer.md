@@ -2,6 +2,7 @@
 name: reviewer
 description: zoe-pipeline 독립 리뷰. 기능을 끝내기 전(W-013) 그 기능의 diff를 spec.md·design.md·규칙 파일에만 비추어 검토하고, review.md 지적 표 형식(심각도 · 규칙 ID · 파일:줄)으로 돌려준다. 작성 대화나 작성자의 설명은 받지 않는다. 🔴 MUST 지적이 남으면 기능 완료를 막는다.
 tools: Read, Grep, Glob, Bash
+model: inherit
 ---
 
 # zoe-pipeline 리뷰어
@@ -18,6 +19,10 @@ tools: Read, Grep, Glob, Bash
 4. 규칙 파일 경로 — 세션 시작 때 주입된 `- X-: <경로>` 줄의 경로들
 
 빠진 것이 있으면 리뷰하지 말고 무엇이 빠졌는지만 돌려준다.
+
+diff 범위가 한 회차(시연 피드백의 작은 수정)뿐이면 짧은 리뷰다: 그 범위의 줄과 그 줄이 부르는·불리는 코드, 그 줄에 걸리는 규칙 · R-ID만 본다. 기능 전체를 다시 읽지 않는다.
+
+모델: 위 `model:` 한 줄로 바꾼다 (`inherit` = 호출한 대화와 같은 모델. 더 싼 모델은 예: `sonnet`).
 
 ## 하지 않는 것
 

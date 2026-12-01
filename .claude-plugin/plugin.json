@@ -1,7 +1,7 @@
 {
   "name": "zoe-pipeline",
-  "description": "개인 게임 개발용 AI 품질 파이프라인 — 규칙 주입, learn/build 모드, 기능 기록 템플릿, 독립 리뷰 에이전트, 외부 자료 대조(/ingest)",
-  "version": "1.1.0",
+  "description": "개인 게임 개발용 AI 품질 파이프라인 — 규칙 주입, learn/build 모드, 기능 기록 템플릿, 독립 리뷰 에이전트, 쉬운 설명 페이지(/eli5), 외부 자료 대조(/ingest), 세션 진단 스크립트",
+  "version": "1.2.0",
   "author": {
     "name": "ZoeYeongeo"
   },

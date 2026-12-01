@@ -11,7 +11,7 @@
 | P-004 | 2 | 버전 불일치 경고 | hooks/session-start | ✅ | 설계 8-12 적용 규칙 |
 | P-005 | 2 | 프로젝트 규정 체크리스트 K1~K11 | templates/project-rules-checklist.md | 📝 실험 | intake 2026-11-18 |
 | P-006 | 2 | 새 프로젝트 CLAUDE.md 뼈대 | templates/CLAUDE.md | 📝 | 설계 8-8 |
-| P-007 | 2 | 프로젝트 적용 명령 (pipeline.json 생성) | skills/init | ✅ | 사용자 요청 0.2.0 |
+| P-007 | 2 | 프로젝트 적용 명령 (pipeline.json 생성, Unity면 폴더 구조 제안 — 만들기는 사용자 확인 뒤) | skills/init, templates/unity-layout.md | ✅ | 사용자 요청 0.2.0, 1.2.0 (모험가 RPG 구조처럼) |
 | P-008 | 2 | 프로젝트 갱신 명령 (버전 올리기 + CHANGELOG 요약, mode·commit 변경) | skills/update | ✅ | 사용자 요청 0.5.0 |
 | P-010 | 3 | Intake 명세 (요구사항 ID, 게임 감각, 가정 목록, 질문 3개 상한) | templates/spec.md | 📝 | Spec Kit, unity-ai-workflow |
 | P-011 | 3 | 질문 vs 가정 기본값 표 | templates/defaults.md | 📝 | 설계 8-3 |
@@ -23,7 +23,8 @@
 | P-017 | 3 | learn 모드 과제지: 결과로 확인되는 조건 · 맞물리는 지점만, 힌트 3단계(요청 시) 기록 | templates/assignment.md | 📝 | 회고 2026-11-24 (수행평가 형식) |
 | P-018 | 3 | learn 모드 같이 설계: AI는 문제·제약·영향 범위만, 사용자 안 먼저 → AI가 빈 곳·대안·위험 | templates/design.md, W-004 | 📝 | 회고 2026-11-24 |
 | P-019 | 3 | 쪽지시험: 기능 끝 객관식 3~5문항(이번 지적·함정·API 근거), 틀린 문항 기록 | templates/review.md | 📝 | 회고 2026-11-24 |
-| P-034 | 3 | 보여 주기 페이지 (미리보기 · 쉬운 설명) — 눈으로 고르는 선택은 대안별 미리보기, 복잡한 결정은 코드 이름 없는 설명 페이지 하나를 기능마다 갱신. md가 원본, 도구가 없으면 로컬 HTML | W-014, W-015, templates/design.md `보는 페이지:` | 📝 | 1.1.0 지시문 (2026-11-30 가드 피드백 회고를 읽은 사용자 피드백 2개) |
+| P-034 | 3 | 보여 주기 페이지 (미리보기 · 쉬운 설명) — 눈으로 고르는 선택은 미리보기 페이지 없이 게이트를 열지 않음(W-014 MUST, 큰 그림 · 게임 안 맥락 · 비교 숫자), 복잡한 결정은 게이트 전에 자동, 그 밖에는 `/zoe-pipeline:eli5`로 요청 시. 맨 위 "지금 내가 할 일", 이해·판단해야 하는 것만, 기능마다 페이지 하나 갱신. md가 원본, 도구가 없으면 로컬 HTML | W-014, W-015, W-001, skills/eli5, templates/design.md `보는 페이지:` | ✅ | 1.1.0 지시문, 1.2.0 (두 프로젝트에서 SHOULD가 작동 안 함, 사용자 피드백 2·3·6) |
+| P-035 | 4 | 세션 진단 — 세션 기록을 모델 없이 집계 (작업 시간 · 오래 걸린 도구 · 모델 응답 · 컨텍스트 증가 · 서브에이전트 · 이미지). review.md 토큰 칸의 출처 | tools/session-stats.py, W-013 | ✅ | 1.2.0 (사용자 피드백 5: 느림 · 토큰) |
 | P-020 | 4 | 독립 리뷰 에이전트 (심각도·규칙 ID·확인 필요) | agents/reviewer.md, W-013 | ✅ (🔴 MUST 남으면 완료 아님) | superpowers, cs-review. 조건: 작성 대화·추론을 넘기지 않고 diff·spec·design·규칙 경로만 준다 (intake 2026-11-21) |
 | P-024 | 4 | review.md 필수(없으면 기능 완료 아님) + 머리 줄(플러그인 버전 · 모델 · 모드, 토큰 메인/리뷰 — 사용자가 적음, 모르면 "미측정") | templates/review.md, W-013 | 📝 | 회고 2026-11-24, intake 2026-11-24 (모델명) |
 | P-025 | 4 | 주석 판정 5문항(가치 · 무엇 반복 · 과정·독백 · 위치 · 길이) + `yap(문항 번호)` 꼬리표 — 규칙 ID는 그대로, NIT, 고칠지는 사람이 정함 | templates/review.md, C-008 | 📝 | intake 2026-11-25 |

@@ -7,7 +7,7 @@ argument-hint: "[learn|build] [never|on-request]"
 
 # zoe-pipeline 적용
 
-현재 프로젝트 루트(작업 디렉터리)에 `.claude/pipeline.json`을 만들어 파이프라인을 켠다. 이미 적용된 프로젝트의 버전 올리기·값 변경은 `/zoe-pipeline:update`가 한다. 코드나 다른 설정은 건드리지 않는다.
+현재 프로젝트 루트(작업 디렉터리)에 `.claude/pipeline.json`을 만들어 파이프라인을 켠다. 이미 적용된 프로젝트의 버전 올리기·값 변경은 `/zoe-pipeline:update`가 한다. 코드나 다른 설정은 건드리지 않는다 (폴더 구조는 5단계에서 제안만, 만들기는 사용자 확인 뒤).
 
 인자: `$ARGUMENTS`
 
@@ -35,7 +35,11 @@ argument-hint: "[learn|build] [never|on-request]"
    }
    ```
 
-5. **보고** — 짧게:
+5. **폴더 구조 제안 (Unity만)** — `engine`이 `unity`이면 이 스킬의 기본 디렉터리에서 `../../templates/unity-layout.md`를 읽고, 지금 프로젝트의 `Assets/`·`Docs/` 폴더 이름만(파일 내용은 읽지 않음) 비교해 **제안만** 한다. 폴더를 만들거나 옮기지 않는다.
+   - `Assets/` 아래에 직접 만든 에셋·코드가 아직 없으면: 만들 폴더 목록을 보여 주고 "만들까요?"로 묻는다. 사용자가 확인하면 빈 폴더와 CLAUDE.md 네 곳(루트 · `Docs/` · `Assets/Code/` · `Assets/GameModules/`)의 머리 줄만 만든다
+   - 이미 있으면: 어떤 폴더를 어디로 옮길지와 깨질 수 있는 참조(코드 안 `"Assets/…"` 경로 문자열, `Resources` 경로, 네임스페이스, 문서 속 경로)만 표로 보고한다. 이동은 따로 작업으로 한다 (`.meta`가 같이 가야 참조가 유지된다, G-002)
+
+6. **보고** — 짧게:
    - 만든(또는 바꾼) 파일 경로와 값
    - "규칙은 세션 시작 시 주입됩니다. `/clear`를 실행하거나 새 세션을 여세요."
    - 나중에 모드·커밋 권한을 바꾸거나 플러그인 버전을 올리려면 `/zoe-pipeline:update`를 쓴다는 한 줄

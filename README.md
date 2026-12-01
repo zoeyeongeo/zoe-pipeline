@@ -2,9 +2,9 @@
 
 질문 수준·컨디션과 무관하게 일정 수준 이상의 결과가 나오게 하는 개인 게임 개발용 Claude Code 플러그인.
 
-> **현재 1.1.0**
+> **현재 1.2.0**
 > 1.0 — 규칙 주입·learn/build 모드·기록 템플릿이 실제 프로젝트(Unity)에서 한 바퀴 돈 상태. `/feature` 등 스킬·분석기는 이후 단계.
-> 지금 있는 것은 규칙 주입, 템플릿, 프로젝트 적용·갱신 명령(`/zoe-pipeline:init`, `/zoe-pipeline:update`), 외부 자료 대조 명령(`/zoe-pipeline:ingest`), 기능 끝 독립 리뷰 에이전트입니다. 개발 흐름 스킬(`/fix`, `/feature` 등)·검증 hook·분석기는 아직 없습니다 (`CAPABILITIES.md`의 ⏳ 항목).
+> 지금 있는 것은 규칙 주입, 템플릿, 프로젝트 적용·갱신 명령(`/zoe-pipeline:init`, `/zoe-pipeline:update`), 외부 자료 대조 명령(`/zoe-pipeline:ingest`), 쉬운 설명 페이지 명령(`/zoe-pipeline:eli5`), 기능 끝 독립 리뷰 에이전트, 세션 진단 스크립트(`tools/session-stats.py`)입니다. 개발 흐름 스킬(`/fix`, `/feature` 등)·검증 hook·분석기는 아직 없습니다 (`CAPABILITIES.md`의 ⏳ 항목).
 
 ## 설치
 
@@ -50,14 +50,25 @@ Windows에서는 Git for Windows(bash)가 필요합니다. 없으면 hook이 조
 
 | 키 | 값 | 뜻 |
 |---|---|---|
-| `pipeline` | `1.1.0` | 이 프로젝트가 맞춘 플러그인 버전. 설치본과 다르면 세션 시작 시 경고 |
+| `pipeline` | `1.2.0` | 이 프로젝트가 맞춘 플러그인 버전. 설치본과 다르면 세션 시작 시 경고 |
 | `mode` | `learn` / `build` | 게임플레이 코드를 누가 쓰는가의 기본값 |
 | `engine` | `unity` | `rules/<engine>-style.md`, `rules/<engine>-assets.md`를 주입 |
 | `commit` | `never` / `on-request` | 커밋 권한 |
 
 ## 보는 페이지 (설계 게이트)
 
-기능 기록(spec · design · review md)이 원본이고, 판단할 때는 md를 열지 않아도 되게 **보는 페이지** 하나를 함께 둡니다. 이펙트·UI·카메라처럼 눈으로 고르는 선택은 대안마다 미리보기를 나란히 보여 주고(W-014), 대안이 둘 이상이거나 새 시스템이 생기거나 수정 파일이 3개 이상이거나 설계가 2차 이상으로 바뀌면 코드 이름 없이 읽히는 쉬운 설명 페이지를 만듭니다(W-015). 고르는 건 여전히 질문 한 번이고, 페이지는 기능마다 하나를 갱신합니다. 페이지를 만드는 도구가 없으면 같은 내용을 로컬 HTML 파일로 만듭니다. learn 모드에서는 설계안 없이 문제·제약·영향 범위까지만 보여 줍니다. 링크는 `design.md`의 `보는 페이지:` 줄에 남깁니다.
+기능 기록(spec · design · review md)이 원본이고, 판단할 때는 md를 열지 않아도 되게 **보는 페이지** 하나를 함께 둡니다. 이펙트·UI·카메라·아트처럼 눈으로 고르는 선택은 대안마다 큰 그림 · 게임 안 맥락 · 비교 숫자가 들어간 미리보기 페이지 없이 게이트를 열지 않고(W-014, MUST), 대안이 둘 이상이거나 새 시스템이 생기거나 수정 파일이 3개 이상이거나 설계가 2차 이상으로 바뀌면 코드 이름 없이 읽히는 쉬운 설명 페이지를 만듭니다(W-015). 고르는 건 여전히 질문 한 번이고, 페이지는 기능마다 하나를 갱신합니다. 페이지를 만드는 도구가 없으면 같은 내용을 로컬 HTML 파일로 만듭니다. learn 모드에서는 설계안 없이 문제·제약·영향 범위까지만 보여 줍니다. 링크는 `design.md`의 `보는 페이지:` 줄에 남깁니다.
+
+게이트가 아니어도 언제든 `/zoe-pipeline:eli5 [기능 이름]`으로 같은 페이지를 만들거나 갱신할 수 있습니다. 맨 위에 "지금 내가 할 일"이 오고, 이해하고 판단해야 하는 것만 쉬운 말로 씁니다.
+
+## 세션 진단 (느림 · 토큰)
+
+```
+python tools/session-stats.py ~/.claude/projects/<프로젝트 폴더 이름>/          # 세션 목록
+python tools/session-stats.py ~/.claude/projects/<프로젝트 폴더 이름>/<세션>.jsonl # 집계
+```
+
+세션 기록을 모델 없이 집계합니다: 작업 시간(사람 대기 제외), 오래 걸린 도구 호출 · 모델 응답, 컨텍스트가 크게 뛴 호출, 서브에이전트(리뷰어) 토큰·시간, 이미지 수. review.md의 토큰 칸에는 이 출력을 붙입니다.
 
 ## 외부 자료 넣기
 
@@ -77,9 +88,10 @@ Windows에서는 Git for Windows(bash)가 필요합니다. 없으면 hook이 조
 | `hooks/` | 세션 시작 시 규칙 주입. `run-hook.cmd`는 Windows·Unix 겸용 실행기 |
 | `rules/` | 1층 규칙. 작업(W) · 버그 패턴(B) · 코드(C) · 에셋(A) · 커밋(G) |
 | `agents/` | 독립 리뷰 에이전트 `reviewer` (작성 대화 없이 diff · spec · design · 규칙만 봄) |
-| `skills/` | 명령. `init`(처음 적용), `update`(버전 올리기·값 변경), `ingest`(외부 자료 대조 보고서, 홈 폴더에만 저장) |
-| `templates/` | 기능 기록(spec · design · review), learn 모드 과제지(assignment), 기본값 표, `pipeline.json`, 새 프로젝트용 CLAUDE.md 뼈대, 규정 체크리스트 |
+| `skills/` | 명령. `init`(처음 적용), `update`(버전 올리기·값 변경), `ingest`(외부 자료 대조 보고서, 홈 폴더에만 저장), `eli5`(기능 하나의 쉬운 설명 페이지) |
+| `templates/` | 기능 기록(spec · design · review), learn 모드 과제지(assignment), 기본값 표, `pipeline.json`, 새 프로젝트용 CLAUDE.md 뼈대, Unity 폴더 구조 제안(unity-layout), 규정 체크리스트 |
 | `guides/` | 디버깅 절차, 형식 검증 정책(FORMAL_VERIFY) |
+| `tools/` | 세션 진단 스크립트 `session-stats.py` |
 | `metrics/` | 기준선 CSV 형식 |
 | `tests/` | hook 테스트 |
 | `CAPABILITIES.md` | 파이프라인이 가진 기능 목록 (P-ID). `/ingest`의 대조 기준 |
@@ -102,7 +114,7 @@ Windows에서는 Git for Windows(bash)가 필요합니다. 없으면 hook이 조
 ```markdown
 ### C-003 유니티 클래스는 파일당 하나
 - 심각도: MUST
-- 규칙: MonoBehaviour/ScriptableObject 파일에는 해당 클래스와 그 중첩 클래스만 둔다
+- 규칙: MonoBehaviour/ScriptableObject 파일에는 해당 클래스만 둔다(중첩 타입은 C-024)
 - 이유: 유니티는 파일명으로 스크립트를 연결한다
 - 강제: 문서
 - 예외: 없음

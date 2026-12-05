@@ -129,7 +129,7 @@ w014="$(printf '%s
 [[ $w014 == *"미리보기가 들어간 페이지"*"없이 게이트를 열지 않는다"* ]]; check "정상 설정: W-014에 미리보기 페이지 없이 게이트를 열지 않는다" $?
 [[ $w014 == *"큰 그림"*"게임 안 맥락"*"비교 숫자"* ]]; check "정상 설정: W-014에 큰 그림 · 게임 안 맥락 · 비교 숫자" $?
 [[ $w014 == *"대화에 다시 읽어 들이지 않는다"* ]]; check "정상 설정: W-014에 그림을 대화에 다시 읽지 않음 (1-3 D)" $?
-[[ $w001 == *"/zoe-pipeline:eli5"* ]]; check "정상 설정: W-001 게이트에 eli5 페이지" $?
+[[ $w001 == *"W-015 설명 페이지(설명 스킬로 만든다"* && $w001 != *"eli5"* ]]; check "정상 설정: W-001 게이트에 설명 스킬 페이지, 스킬 이름 없음 (1.2.1)" $?
 awk '/^### W-015 /,/^- 출처/' "$R/common.md" | grep -qF '리뷰 결과로 갱신'; check "W-015: 기능 끝에 리뷰 결과로 갱신" $?
 # 1.2.0 느림·토큰 (1-3)
 w013="$(printf '%s
@@ -141,12 +141,24 @@ w013="$(printf '%s
 [[ $ctx == *"- 플러그인 폴더: $ROOT/ "*"tools/"* ]] && [ -f "$ROOT/tools/session-stats.py" ]; check "정상 설정: 플러그인 폴더(templates·guides·tools) 주입, session-stats.py 있음" $?
 grep -q '^model: inherit$' "$ROOT/agents/reviewer.md" && grep -qF '짧은 리뷰' "$ROOT/agents/reviewer.md"; check "reviewer: model 한 줄 · 짧은 리뷰 (B)" $?
 grep -qF 'session-stats.py' "$ROOT/templates/review.md"; check "templates/review.md 토큰 칸에 session-stats (E)" $?
-# 1.2.0 eli5 · 레이아웃 · 중첩 타입
-E5="$ROOT/skills/eli5/SKILL.md"
-[ -f "$E5" ] && grep -q '^name: eli5$' "$E5"; check "eli5: 스킬 있음" $?
-[ "$(awk '/^## 읽는 것/,/^## 만드는 것/' "$E5" | grep -c 'Docs/features/')" -ge 2 ] && awk '/^## 읽는 것/,/^## 만드는 것/' "$E5" | grep -qF '세션 기록은 읽지 않는다'; check "eli5: 읽는 범위는 기능 폴더뿐" $?
-grep -qF '이해하고 판단해야 하는 것만' "$E5"; check "eli5: 이해·판단해야 하는 것만" $?
-grep -qF '지금 내가 할 일' "$E5" && grep -qF '가로 스크롤 없음' "$E5" && grep -qF '6열 이하' "$E5"; check "eli5: 맨 위 할 일 · 보기 편한 기준" $?
+# 1.2.1 설명 스킬은 외부 eli5 (자체 스킬 삭제) · 넘기는 주제는 템플릿
+[ ! -e "$ROOT/skills/eli5" ]; check "eli5: 자체 스킬 폴더 없음 (1.2.1)" $?
+[[ $ctx != *"zoe-pipeline:eli5"* ]] && ! grep -rqF 'zoe-pipeline:eli5' "$R" "$ROOT/templates" "$ROOT/agents" "$ROOT/skills" "$ROOT/.claude-plugin"; check "eli5: 주입 본문 · 규칙 · 템플릿 · 매니페스트에 zoe-pipeline:eli5 없음" $?
+! grep -q 'eli5' "$R/common.md"; check "eli5: common.md에 스킬 이름 없음" $?
+TOP="$ROOT/templates/explain-topic.md"
+[ -f "$TOP" ] && grep -qF 'templates/explain-topic.md' "$R/common.md"; check "주제 템플릿 있음, W-015가 가리킴" $?
+[ "$(grep -c '^읽는 것: Docs/features/<기능>/의 ' "$TOP")" -eq 2 ] && [ "$(grep -c '세션 기록은 읽지 않는다' "$TOP")" -eq 2 ]; check "주제 템플릿: 게이트용 · 기능 끝용 모두 읽는 범위는 기능 폴더뿐" $?
+grep -qF '이해하고 판단해야 하는 것만' "$TOP"; check "주제 템플릿: 이해·판단해야 하는 것만" $?
+grep -qF '지금 내가 할 일' "$TOP" && grep -qF '가로 스크롤 없음' "$TOP" && grep -qF '6열 이하' "$TOP" && grep -qF '코드 블록 없음' "$TOP" && grep -qF '그림 먼저' "$TOP"; check "주제 템플릿: 맨 위 할 일 · 보기 기준" $?
+[ "$(grep -c 'Docs/features/<기능>/eli5/index.html' "$TOP")" -ge 2 ] && grep -qF '아티팩트로도 올린다' "$TOP"; check "주제 템플릿: 저장 위치 eli5/ · 아티팩트도" $?
+grep -qF 'eli5@claude-community' "$ROOT/README.md" && grep -qF '/eli5:eli5' "$ROOT/README.md"; check "README: 설명 스킬 설치 방법 · 부르는 이름" $?
+# 1.2.1 작은 변경 가볍게
+[[ $w001 == *"수정 파일 4개 이하 · 새 에셋 없음이면 생략"*"W-014는 생략 없음"* ]]; check "정상 설정: W-001에 설명 페이지 생략 조건 · W-014는 예외 아님" $?
+[[ $w001 == *"승격 기준(새 파일, 공개 시그니처, SO·세이브 구조, 플레이 감각, 수정 파일 4개 이상)"* ]]; check "정상 설정: W-001 승격 기준 그대로" $?
+awk '/^## 수정 파일/,/^## 승인/' "$ROOT/templates/design.md" | grep -qF '반환값 · 매개변수의 뜻을 바꾸는가 → 선언(인터페이스 · abstract) · 구현 · 주석을 함께 목록에'; check "templates/design.md: 반환값 · 매개변수 뜻 변경 체크" $?
+UC="$ROOT/guides/unity-cli.md"
+[ -f "$UC" ] && grep -qF 'console get -- --since <커서> --level error' "$UC" && grep -qF 'console clear' "$UC" && grep -qF 'console status' "$UC"; check "guides/unity-cli.md: 커서 저장 → 컴파일 → 에러만 조회" $?
+[[ $ctx != *"unity-cli"* && $ctx != *"console get"* ]]; check "정상 설정: CLI 콘솔 가이드는 주입 안 함" $?
 grep -q '^### C-024 ' "$R/unity-style.md" && ! grep -q '중첩 타입' "$R/common.md"; check "C-024 중첩 타입은 unity-style.md에만" $?
 awk '/^### C-003 /,/^- 예외/' "$R/unity-style.md" | grep -qF 'C-024'; check "C-003이 C-024를 가리킴 (중첩 허용 문구 없음)" $?
 LAY="$ROOT/templates/unity-layout.md"

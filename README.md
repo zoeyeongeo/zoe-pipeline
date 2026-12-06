@@ -63,7 +63,17 @@ Windows에서는 Git for Windows(bash)가 필요합니다. 없으면 hook이 조
 
 ### 설명 스킬 (외부, 따로 설치)
 
-쉬운 설명 페이지는 커뮤니티 플러그인 **`eli5`**(Anthropic 커뮤니티 마켓플레이스 `anthropics/claude-plugins-community`, 큰 그림 · 적은 글의 HTML 페이지)로 만듭니다. zoe-pipeline에는 들어 있지 않으니 따로 설치합니다.
+쉬운 설명 페이지는 커뮤니티 플러그인 **`eli5`**(Anthropic 커뮤니티 마켓플레이스 `anthropics/claude-plugins-community`, 큰 그림 · 적은 글의 HTML 페이지)로 만듭니다. zoe-pipeline에는 들어 있지 않으니 따로 설치합니다. 터미널(PowerShell)에서 차례로 실행하고 Claude Code를 다시 시작합니다.
+
+```powershell
+claude plugin marketplace add anthropics/claude-plugins-community
+```
+
+```powershell
+claude plugin install eli5@claude-community
+```
+
+Claude Code 안(터미널 CLI의 입력창)에서는 아래 두 줄로도 됩니다.
 
 ```
 /plugin marketplace add anthropics/claude-plugins-community
@@ -72,6 +82,8 @@ Windows에서는 Git for Windows(bash)가 필요합니다. 없으면 hook이 조
 ```
 /plugin install eli5@claude-community
 ```
+
+데스크톱 앱 입력창에서는 `/plugin`을 치면 명령이 실행되지 않고 플러그인 관리 창이 열립니다. 그 창에서 마켓플레이스 `anthropics/claude-plugins-community`를 추가하고 `eli5`를 고르거나, 위 PowerShell 두 줄을 씁니다.
 
 부르는 이름은 `/eli5:eli5 <주제>`입니다. 스킬 본문이 짧은 MIT 파일 하나라서, 마켓플레이스 대신 `eli5/skills/eli5/` 폴더를 프로젝트 `.claude/skills/eli5/`에 복사해도 되고 그때는 `/eli5 <주제>`로 부릅니다.
 

@@ -313,6 +313,47 @@ grep -q '^## 도메인 규칙 파일' "$LAY" && grep -qF '만들기 전에 참�
 grep -qF 'templates/ui-toolkit.md' "$ROOT/skills/init/SKILL.md" && grep -qF '제안만' "$ROOT/skills/init/SKILL.md"; check "init: UI Toolkit 템플릿 제안 (강제 아님)" $?
 [[ $ctx_ok != *"ui-toolkit"* ]]; check "정상 설정: UI Toolkit 템플릿은 주입 안 함" $?
 
+# 13. 1.3.1 저장소 개발 안내 (플러그인 동작 변화 없음)
+DEV_MD="$ROOT/CLAUDE.md"
+[ -f "$DEV_MD" ] && [ "$(grep -c '' "$DEV_MD")" -le 60 ]; check "CLAUDE.md: 저장소 루트에 있음, 60줄 이내" $?
+grep -qF 'D:\zoe-pipeline' "$DEV_MD" && grep -qF 'zoeyeongeo <zoeyeongeo@gmail.com>' "$DEV_MD" && grep -qF '7,000자' "$DEV_MD" && grep -qF '설치 경로 기준' "$DEV_MD"; check "CLAUDE.md: 작업 위치 · 작성자 · 7,000자 예산(설치 경로 기준)" $?
+grep -qF 'plugin.json' "$DEV_MD" && grep -qF 'marketplace.json' "$DEV_MD" && grep -qF 'templates/pipeline.json' "$DEV_MD" && grep -qF '4곳' "$DEV_MD"; check "CLAUDE.md: 버전 파일 4곳" $?
+grep -qF '여기에는 적용하지 않는다' "$DEV_MD" && grep -qF 'instruction-check' "$DEV_MD" && grep -qF '지시문이 이긴다' "$DEV_MD"; check "CLAUDE.md: 규칙 적용 안 함 · 지시문 대조 · 지시문이 이긴다" $?
+grep -qF 'push 전에 플러그인 갱신 금지' "$DEV_MD"; check "CLAUDE.md: push 전에 플러그인 갱신 금지" $?
+PRIV_CHECK='
+import re,sys
+t=open(sys.argv[1],encoding="utf-8").read()
+paths=sorted(set(p for p in re.findall(r"[A-Za-z]:[\\/][^\s`)]*",t) if p!="D:"+chr(92)+"zoe-pipeline"))
+names=re.findall(r"(?i)russi|kim-jinho|Users[\\/]|RPG|포트폴리오|portfolio|UnityGame",t)
+if paths or names: print("  ",paths,names); sys.exit(1)
+'
+python3 -c "$PRIV_CHECK" "$DEV_MD"; check "CLAUDE.md: D:\zoe-pipeline 밖 개인 경로 · 계정 이름 · 게임 프로젝트 이름 없음" $?
+IC="$ROOT/.claude/agents/instruction-check.md"
+[ -f "$IC" ] && grep -q '^name: instruction-check$' "$IC" && grep -q '^model: inherit$' "$IC"; check "instruction-check: 저장소 .claude/agents/에 있음, model inherit" $?
+[ "$(grep -cE '^[12]\. (지시문 파일 경로|diff 범위)' "$IC")" -eq 2 ]; check "instruction-check: 받는 것 두 개 (지시문 경로 · diff 범위)" $?
+grep -qF '**반영됨**' "$IC" && grep -qF '**다르게 함**' "$IC" && grep -qF '**빠짐**' "$IC" && grep -qF '**확인 필요**' "$IC"; check "instruction-check: 결과 네 종류" $?
+grep -qF '파일을 고치거나 만들지 않는다' "$IC" && grep -qF '읽기 전용 git 명령' "$IC" && ! grep -qE '^tools:.*(Write|Edit)' "$IC"; check "instruction-check: 파일 쓰기 없음 · git 읽기만" $?
+[ ! -e "$ROOT/agents/instruction-check.md" ] && [ "$(ls "$ROOT/agents")" = "reviewer.md" ]; check "instruction-check: 플러그인 agents/에는 없음 (reviewer만)" $?
+EV="$ROOT/dev/explain-version.md"
+[ -f "$EV" ] && grep -qF '지금 내가 할 일' "$EV" && grep -qF '바꾼 파일 3개 이하 **그리고** 주입 글자 수 변화 0' "$EV"; check "dev/explain-version.md: 지금 내가 할 일 · 생략 조건" $?
+grep -qF '가로 스크롤 없음' "$EV" && grep -qF '6열 이하' "$EV" && grep -qF '코드 블록 없음' "$EV" && grep -qF '그림 먼저' "$EV" && grep -qF '.local\explain\' "$EV"; check "dev/explain-version.md: 보기 기준 · 저장 위치 .local/explain" $?
+grep -qx '.local/' "$ROOT/.gitignore" && [ -z "$(git -C "$ROOT" ls-files | grep '^\.local/')" ]; check ".gitignore에 .local/, 추적 파일에 없음" $?
+DEV_LEAK='
+import re,sys
+ctx=sys.stdin.buffer.read().decode("utf-8")
+bad=[]
+for f in sys.argv[1:]:
+    for l in open(f,encoding="utf-8").read().splitlines():
+        s=re.sub(r"^([-#>|*\d.\s]+)","",l).strip()
+        if len(s)>=15 and s in ctx: bad.append(s[:40])
+if bad: print("  주입됨:",bad); sys.exit(1)
+'
+for c in ok old unreal; do run_hook "$TMP/$c" | ctx_of; printf '\n'; done | python3 -c "$DEV_LEAK" "$DEV_MD" "$IC" "$EV"; check "CLAUDE.md · dev/ · .claude/agents/ 글이 주입 본문에 없음" $?
+mkdir -p "$TMP/learn/.claude"
+printf '{ "pipeline": "%s", "mode": "learn", "engine": "unity" }' "$VER" > "$TMP/learn/.claude/pipeline.json"
+nb="$(run_hook "$TMP/ok" | ctx_of | inst_count)"; nl="$(run_hook "$TMP/learn" | ctx_of | inst_count)"; nw="$(run_hook "$TMP/old" | ctx_of | inst_count)"
+[ "$nb" -eq 6372 ] && [ "$nl" -eq 6793 ] && [ "$nw" -eq 6991 ] || echo "  build $nb · learn $nl · learn + 경고 $nw"; [ "$nb" -eq 6372 ] && [ "$nl" -eq 6793 ] && [ "$nw" -eq 6991 ]; check "주입 글자 수 1.3.0과 같음 (build 6,372 · learn 6,793 · learn + 경고 6,991)" $?
+
 # 8. 매니페스트 설명에 아직 없는 기능(CAPABILITIES ⏳)을 적지 않는다
 ! grep -E '"description".*(/fix|/feature|기계적 검증)' "$ROOT/.claude-plugin/plugin.json" >/dev/null; check "plugin.json 설명에 없는 기능 없음" $?
 

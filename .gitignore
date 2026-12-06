@@ -5,3 +5,6 @@ intake/
 # 프로젝트 기준선은 비공개 (실제 리뷰 내용). 형식은 baseline-template.csv
 metrics/baseline-*.csv
 !metrics/baseline-template.csv
+
+# 개발용 로컬 기록 (지시문 사본 · 버전 설명 페이지)
+.local/

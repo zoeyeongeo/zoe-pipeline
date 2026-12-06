@@ -2,7 +2,7 @@
 
 질문 수준·컨디션과 무관하게 일정 수준 이상의 결과가 나오게 하는 개인 게임 개발용 Claude Code 플러그인.
 
-> **현재 1.3.0**
+> **현재 1.3.1**
 > 1.0 — 규칙 주입·learn/build 모드·기록 템플릿이 실제 프로젝트(Unity)에서 한 바퀴 돈 상태. `/feature` 등 스킬·분석기는 이후 단계.
 > 지금 있는 것은 규칙 주입, 템플릿, 프로젝트 적용·갱신 명령(`/zoe-pipeline:init`, `/zoe-pipeline:update`), 외부 자료 대조 명령(`/zoe-pipeline:ingest`), 기능 끝 독립 리뷰 에이전트, 세션 진단 스크립트(`tools/session-stats.py`), Unity YAML 읽기 도구(`tools/unity-yaml.py`), 설계 게이트 전 `보는 페이지:` 칸을 확인하는 첫 강제 hook입니다. 개발 흐름 스킬(`/fix`, `/feature` 등)·컴파일 hook·분석기는 아직 없습니다 (`CAPABILITIES.md`의 ⏳ 항목).
 
@@ -50,7 +50,7 @@ Windows에서는 Git for Windows(bash)가 필요합니다. 없으면 hook이 조
 
 | 키 | 값 | 뜻 |
 |---|---|---|
-| `pipeline` | `1.3.0` | 이 프로젝트가 맞춘 플러그인 버전. 설치본과 다르면 세션 시작 시 경고 |
+| `pipeline` | `1.3.1` | 이 프로젝트가 맞춘 플러그인 버전. 설치본과 다르면 세션 시작 시 경고 |
 | `mode` | `learn` / `build` | 게임플레이 코드를 누가 쓰는가의 기본값 |
 | `engine` | `unity` | `rules/<engine>-style.md`, `rules/<engine>-assets.md`를 주입 |
 | `commit` | `never` / `on-request` | 커밋 권한 |
@@ -173,3 +173,7 @@ python tools/unity-yaml.py refs <GUID | 에셋 경로>                    # GUID
 ```
 bash tests/test-session-start.sh
 ```
+
+## 개발
+
+이 저장소를 고칠 때의 절차는 `CLAUDE.md` (게임 프로젝트에는 읽히지 않음).

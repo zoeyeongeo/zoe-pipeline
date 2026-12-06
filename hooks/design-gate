@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# zoe-pipeline PreToolUse hook (matcher: AskUserQuestion) — 설계 게이트 전 `보는 페이지:` 칸 확인
+#
+# 질문 상자를 띄우기 직전에, 진행 중인 기능(Docs/features/*/design.md 중 `- [ ] 승인` 줄이 있는 것)이
+# 정확히 하나면 그 파일의 `보는 페이지:` 칸을 본다.
+#   통과: 링크(http/https) / 로컬 HTML 경로(.html·.htm) / `해당 없음: <이유>`
+#   막음: 칸이 없거나 비었거나 템플릿 기본 문구(`<`로 시작) 그대로 → 종료 코드 2 + stderr 한 줄
+# 진행 중인 기능이 없거나 여럿이면 막지 않는다 (잘못 막는 것보다 낫다). 커밋 승인 같은 다른 질문도
+# 이 훅을 지나므로, design.md가 없거나 승인된 상태면 그대로 통과한다.
+# 막는 방식: Claude Code hooks 문서 "Exit code 2" — PreToolUse에서 종료 코드 2는 도구 호출을 막고
+# stderr를 이유로 Claude에게 돌려준다. 다른 종료 코드는 막지 않는다 → 오류는 모두 0으로 끝낸다.
+#
+# 외부 명령을 쓰지 않는다 (session-start와 같은 이유: Windows Git Bash fork 비용, 비어 있을 수 있는 PATH).
+
+set -uo pipefail
+
+# 입력(JSON)은 쓰지 않지만 끝까지 읽어 둔다 (하네스 쪽 쓰기가 막히지 않게)
+IFS= read -r -d '' _ || true
+
+PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$PWD}"
+[ -r "${PROJECT_DIR}/.claude/pipeline.json" ] || exit 0
+
+shopt -s nullglob
+open=()
+for f in "${PROJECT_DIR}"/Docs/features/*/design.md; do
+  content=""
+  IFS= read -r -d '' content < "$f" || true
+  content="${content//$'\r'/}"
+  [[ $content == *$'\n- [ ] 승인'* || $content == "- [ ] 승인"* ]] && open+=("$f")
+done
+[ "${#open[@]}" -eq 1 ] || exit 0
+
+f="${open[0]}"
+page=""; found=0
+while IFS= read -r line || [ -n "$line" ]; do
+  line="${line%$'\r'}"
+  case "$line" in
+    "보는 페이지:"*) page="${line#보는 페이지:}"; found=1; break ;;
+  esac
+done < "$f"
+
+trim() { local s="$1"; s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; REPLY="$s"; }
+trim "$page"; page="$REPLY"
+
+ok=0
+if [ "$found" -eq 1 ] && [ -n "$page" ] && [[ $page != "<"* ]]; then
+  if [[ $page == 해당\ 없음* ]]; then
+    reason="${page#해당 없음}"
+    reason="${reason#"${reason%%[!:[:space:]-]*}"}"
+    trim "$reason"; reason="$REPLY"
+    [ -n "$reason" ] && [[ $reason != "<"* ]] && ok=1
+  elif [[ $page == *http://* || $page == *https://* ]]; then
+    ok=1
+  elif [[ $page =~ \.[Hh][Tt][Mm][Ll]?([^A-Za-z]|$) ]]; then
+    ok=1
+  fi
+fi
+[ "$ok" -eq 1 ] && exit 0
+
+rel="${f#"${PROJECT_DIR}"/}"
+printf '%s\n' "${rel}의 \`보는 페이지:\` 칸을 채운 뒤 다시 물으세요: 링크 · 로컬 HTML 경로 · \`해당 없음: <이유>\` 중 하나 (W-014 · W-015)" >&2
+exit 2

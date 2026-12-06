@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: dddddddddddddddddddddddddddddd01
+ModelImporter:
+  serializedVersion: 22200
+  animations:
+    clipAnimations:
+    - serializedVersion: 16
+      name: Swing
+      firstFrame: 10
+      lastFrame: 30
+      events:
+      - time: 0.5
+        functionName: HitTrigger
+        data: 
+        objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 2
+        messageOptions: 0

@@ -11,11 +11,11 @@
 | P-004 | 2 | 버전 불일치 경고 | hooks/session-start | ✅ | 설계 8-12 적용 규칙 |
 | P-005 | 2 | 프로젝트 규정 체크리스트 K1~K11 | templates/project-rules-checklist.md | 📝 실험 | intake 2026-11-18 |
 | P-006 | 2 | 새 프로젝트 CLAUDE.md 뼈대 | templates/CLAUDE.md | 📝 | 설계 8-8 |
-| P-007 | 2 | 프로젝트 적용 명령 (pipeline.json 생성, Unity면 폴더 구조 제안 — 만들기는 사용자 확인 뒤) | skills/init, templates/unity-layout.md | ✅ | 사용자 요청 0.2.0, 1.2.0 (모험가 RPG 구조처럼) |
+| P-007 | 2 | 프로젝트 적용 명령 (pipeline.json 생성, Unity면 폴더 구조 · 문서 주인 · 도메인 규칙 파일 자리 제안, UI Toolkit이면 규칙 템플릿 제안 — 만들기는 사용자 확인 뒤) | skills/init, templates/unity-layout.md | ✅ | 사용자 요청 0.2.0, 1.2.0 (모험가 RPG 구조처럼), 1.3.0 intake 2026-12-05-school-ai-usage.md (학교 사례) |
 | P-008 | 2 | 프로젝트 갱신 명령 (버전 올리기 + CHANGELOG 요약, mode·commit 변경) | skills/update | ✅ | 사용자 요청 0.5.0 |
 | P-010 | 3 | Intake 명세 (요구사항 ID, 게임 감각, 가정 목록, 질문 3개 상한) | templates/spec.md | 📝 | Spec Kit, unity-ai-workflow |
 | P-011 | 3 | 질문 vs 가정 기본값 표 | templates/defaults.md | 📝 | 설계 8-3 |
-| P-012 | 3 | 설계 대안 + 구현 단계 담당자 + 수정 파일 목록 | templates/design.md | 📝 | 설계 6-3 |
+| P-012 | 3 | 설계 대안 + 구현 단계 담당자 · 의존 순서(같이 바꿔야 컴파일되는 묶음은 한 단계) + 수정 파일 목록 | templates/design.md, templates/assignment.md | 📝 | 설계 6-3, 1.3.0 intake 2026-12-05-school-ai-usage.md (학교 사례) |
 | P-013 | 3 | learn / build 모드 주입 | hooks/session-start | ✅ | 설계 7장 |
 | P-014 | 3 | /fix → /feature 승격 기준 E1~E5 | (설계 6-1) | ⏳ 3단계 | 설계 6-1 |
 | P-015 | 3 | /fix, /feature, /bootstrap 스킬 | skills/ | ⏳ 3단계 | 질문+승인 1회 묶음을 기본 흐름으로 (2026-11-30 가드·반격 회고) |
@@ -28,12 +28,15 @@
 | P-020 | 4 | 독립 리뷰 에이전트 (심각도·규칙 ID·확인 필요) | agents/reviewer.md, W-013 | ✅ (🔴 MUST 남으면 완료 아님) | superpowers, cs-review. 조건: 작성 대화·추론을 넘기지 않고 diff·spec·design·규칙 경로만 준다 (intake 2026-11-21) |
 | P-024 | 4 | review.md 필수(없으면 기능 완료 아님) + 머리 줄(플러그인 버전 · 모델 · 모드, 토큰 메인/리뷰 — 사용자가 적음, 모르면 "미측정") | templates/review.md, W-013 | 📝 | 회고 2026-11-24, intake 2026-11-24 (모델명) |
 | P-025 | 4 | 주석 판정 5문항(가치 · 무엇 반복 · 과정·독백 · 위치 · 길이) + `yap(문항 번호)` 꼬리표 — 규칙 ID는 그대로, NIT, 고칠지는 사람이 정함 | templates/review.md, C-008 | 📝 | intake 2026-11-25 |
+| P-036 | 4 | 첫 강제 hook (2단계 시작): 설계 게이트 질문(`AskUserQuestion`) 전에 진행 중인 기능 design.md의 `보는 페이지:` 칸 확인 — 링크 · 로컬 HTML · `해당 없음: <이유>`가 아니면 종료 코드 2로 막음, 진행 중 기능이 없거나 여럿 · 승인됨이면 통과 | hooks/design-gate, hooks/hooks.json (PreToolUse) | ✅ | intake 2026-12-05-school-ai-usage.md (학교 사례) 제안 A (W-014 · W-015 글 규칙 두 번 실패) |
 | P-021 | 4 | 컴파일 hook (Unity CLI) | hooks/ | ⏳ 2단계 | 설계 8-4 |
 | P-022 | 4 | 커스텀 Roslyn 분석기 | analyzers/ | ⏳ 2단계 | 설계 8-4 |
 | P-023 | 4 | 범위 이탈 검사 | hooks/ | ⏳ 2단계 (지금은 W-006 문서) | intake 2026-11-18 |
 | P-030 | — | 지표: 기준선 CSV 형식 | metrics/ | 📝 | 설계 8-11 |
 | P-031 | — | 외부 자료 반영 보고서 `/zoe-pipeline:ingest` (비공개 — 실행한 사람의 홈 폴더 `~/.claude/zoe-pipeline/intake/`에만 저장, git 저장소 안이면 저장 안 함, 반영은 사람이) | skills/ingest | ✅ | 설계 8-12, 사용자 요청 1.0.0 (다른 사람도 쓰되 자료는 본인만) |
-| P-032 | — | 디버깅 절차 | guides/debugging.md | 📝 | 기존 두 프로젝트 |
+| P-032 | — | 디버깅 절차 (순서가 꼬이는 버그는 순서도부터 → 겹치면 형식 검증) | guides/debugging.md | 📝 | 기존 두 프로젝트, 1.3.0 intake 2026-12-05-school-ai-usage.md (학교 사례) |
+| P-037 | — | Unity YAML 읽기 도구 (읽기 전용): 클립 이벤트 · 프리팹/씬 계층 · 컴포넌트 필드 · Variant 덮어쓴 값 · GUID 참조, 짧은 표 + "N개 더" | tools/unity-yaml.py, `unity-assets.md` 안내 줄 | ✅ | intake 2026-12-05-school-ai-usage.md (학교 사례) 제안 H (클립 YAML을 통째로 읽던 가드 타이밍 신호) |
+| P-038 | — | 도메인 규칙 파일 템플릿: UI Toolkit (목업 → UXML, 토큰 2단계, 역할 분리, 고정 레이아웃 + 극단 상태 검증), 문서 주인 표시 (사람 검토 / AI 관리) | templates/ui-toolkit.md, templates/unity-layout.md, spec · design · review 템플릿 머리 | 📝 | intake 2026-12-05-school-ai-usage.md (학교 사례) 제안 D · I |
 | P-033 | — | 형식 검증 정책 (언제 쓰고 언제 안 쓰나, 기존 확인 우선) | guides/FORMAL_VERIFY.md | 📝 | 기존 두 프로젝트, intake 2026-11-24 |
 
 ## 예정 강제 — 규칙별

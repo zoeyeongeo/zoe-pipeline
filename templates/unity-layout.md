@@ -1,7 +1,7 @@
 # Unity 프로젝트 폴더 구조 (제안)
 
 > `/zoe-pipeline:init`이 새 Unity 프로젝트에 **제안**한다. 만들기는 사용자 확인 뒤. 이미 에셋이 있는 프로젝트는 옮기지 않고 계획만 낸다 — 에셋 이동은 `.meta`·참조가 걸려서 따로 작업으로 한다.
-> 출처: 모험가 RPG 폴더 구조 (1.2.0, 게임 고유 이름은 일반 이름으로 바꿈).
+> 출처: 모험가 RPG 폴더 구조 (1.2.0, 게임 고유 이름은 일반 이름으로 바꿈). 문서 주인 · 도메인 규칙 파일은 2026-12-05 학교 사례 intake (1.3.0).
 
 ## 한눈에
 
@@ -12,7 +12,8 @@
 ├─ README.md
 ├─ Docs/
 │  ├─ CLAUDE.md           기획 요약 · 확정된 것 · 문서 관리
-│  ├─ features/<기능>/    spec.md · design.md · review.md · preview/ (W-010)
+│  ├─ features/<기능>/    spec.md · design.md · review.md · preview/ · eli5/ (W-010)
+│  ├─ rules/              도메인 규칙 파일 (UI.md · Unit.md …, 쓰는 프로젝트만)
 │  ├─ systems/            시스템 카탈로그 (design.md "영향 범위" 근거)
 │  └─ Guides/             사람이 읽는 안내 (선택)
 └─ Assets/
@@ -51,3 +52,20 @@
 - CLAUDE.md는 **루트 · `Docs/` · `Assets/Code/` · `Assets/GameModules/`** 네 곳. 루트 CLAUDE.md는 짧게 두고 폴더별 파일을 안내한다
 - 외부 패키지가 자기 폴더를 요구하면 그 위치를 따른다 (옮기지 않음)
 - 어셈블리 정의를 쓰면 `Code/`(런타임) · `Code/**/Editor`(에디터) · `Code/Tests/EditMode`(테스트)로 나눈다
+
+## 문서 주인
+
+문서마다 누가 주인인지 정해 두면, 사람은 자기 몫만 읽고 검토한다. 템플릿(spec · design · review) 머리에도 같은 줄이 있다.
+
+| 주인 | 문서 | 사람이 하는 일 |
+|---|---|---|
+| **사람 검토** | spec · design · review, 규칙 파일, CLAUDE.md (네 곳), 도메인 규칙 파일 | 읽고 확정한다. AI가 초안을 써도 확정은 사람 |
+| **AI 관리** | TODO.md, 보고서(회고 · intake), 진행 기록, 설명 페이지(`eli5/`) · 미리보기(`preview/`) | 필요할 때 읽는다. 내용 관리는 AI |
+
+## 도메인 규칙 파일
+
+UI · 유닛처럼 한 도메인에만 걸리는 규칙은 `Docs/rules/<도메인>.md`에 두고, 해당 CLAUDE.md에서 "만들기 전에 참조"로 잇는다. 플러그인 규칙(W · B · C · A · G)이 아니라 프로젝트 규칙이다.
+
+- 연결 예: `Assets/Code/CLAUDE.md`에 "UI 화면을 만들거나 고치기 전에 `Docs/rules/UI.md`를 읽는다"
+- UI Toolkit을 쓰면 `templates/ui-toolkit.md`를 복사해 시작한다 (프로젝트에서 채울 칸이 있다)
+- 예시 — 반복 생산 에셋(유닛 · 적 · 아이템): 템플릿 프리팹 하나를 두고 종류마다 그 **Variant**로 만든다. 폴더는 종류별로 고정 (`GameModules/Agent/Enemies/<적 종류>/`), 새 종류는 같은 모양의 폴더를 하나 더

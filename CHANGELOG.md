@@ -2,6 +2,23 @@
 
 > `/ingest` 보고서(intake)는 저장소에 두지 않는다. 실행한 사람의 홈 폴더(`~/.claude/zoe-pipeline/intake/`)에만 저장되고, 반영할 때 결론만 여기 남긴다.
 
+## 1.3.0 — 2026-12-06
+
+학교 사람들의 AI 사용법 대조(intake 2026-12-05) 제안 A~I 중 E를 뺀 8개. 규칙 48 → 49개 (B-003 추가), 기존 규칙 ID · 심각도 그대로. 첫 강제 hook으로 2단계(기계적 검증)를 시작한다.
+
+- A 첫 강제 hook: `hooks/design-gate` — PreToolUse · 매처 `AskUserQuestion`. 진행 중인 기능(`Docs/features/*/design.md` 중 `- [ ] 승인` 줄이 있는 것)이 하나면 `보는 페이지:` 칸을 보고, 링크 · 로컬 HTML 경로 · `해당 없음: <이유>`가 아니면 종료 코드 2 + 고칠 방법 한 줄로 질문을 막는다. 진행 중인 기능이 없거나 둘 이상 · 승인됨 · design.md 없음이면 통과 (커밋 승인 같은 다른 질문은 그대로). 근거: Claude Code hooks 문서 "Exit code 2"(stderr가 이유로 감), "Matcher patterns"(문자 · 숫자 · `_`만이면 정확한 도구 이름). W-014 · W-015 강제 칸에 hook 추가, `templates/design.md` 칸 안내를 `해당 없음: <이유>`로
+- B 시도 흔적 되돌리기: B-003 (SHOULD) — 여러 번 시도해서 고쳤거나 시연 2회 이상이면 끝내기 전에 기능 전체 diff를 보고 상관없던 시도 흔적을 되돌리고 review.md에 적는다. `bugs.md` 머리의 "모두 MUST" 문구를 뺌
+- C 구현 단계 순서: `templates/design.md` — 의존되는 것이 먼저, 같이 바꿔야 컴파일되는 묶음은 한 단계 + "함께 바꿔야 컴파일", 순환은 같은 단계, 에셋은 필요해지는 코드 단계 뒤. `templates/assignment.md` 과제 순서도 같은 기준
+- D 문서 주인: spec · design · review 템플릿 머리와 `templates/unity-layout.md`에 사람 검토 / AI 관리. 주입 순서는 설정 → 경고 → 파일 안내 → MUST → 색인 (확인만, 바꾸지 않음)
+- F 기능마다 새 세션: W-013 끝 안내를 "회고 보고서와 다음 기능은 새 세션에서"로 넓힘 (+10자), README · init 보고에도 한 줄
+- G 디버깅: `guides/debugging.md`에 순서가 꼬이는 버그(비동기 · 이벤트 · 상태 전환)는 함수 · 이벤트 단위 순서도부터, 사건이 겹치면 `FORMAL_VERIFY.md`
+- H Unity YAML 읽기: `tools/unity-yaml.py` 신규 (읽기 전용, 편집 없음) — `clip`(이벤트 시각 · 함수 · Int/Float/String, `.anim` · 모델 `.meta`), `tree`(계층 · 컴포넌트 · `--component` 직렬화 필드, Variant는 덮어쓴 값만 · 중첩 프리팹 fileID도 이름으로), `refs`(GUID ↔ 경로, 참조하는 파일). 표는 `--limit`(기본 30)에서 잘라 "N개 더". Unity 안내 줄 한 줄 (`unity-assets.md`)
+- I UI Toolkit: `templates/ui-toolkit.md` 신규 (주입 안 됨) — 목업 → UXML, 절대 경로 참조, 색 토큰 2단계, 컴포넌트 클래스 재사용, Controller / View / Component / ViewModel, 이름 상수, 내용에 따라 안 변하는 레이아웃, 극단 상태 검증, 프로젝트 칸 · 버전 확인 표시. `templates/unity-layout.md`에 도메인 규칙 파일 자리(`Docs/rules/`, Variant 예시), `/zoe-pipeline:init`이 UI Toolkit 프로젝트에 제안만
+- 안 함: E(reviewer 싼 모델 시험, 사용자 결정 대기), 7(다른 사람 오케스트레이션 플러그인), 17(주기적 정리), YAML 편집, UI Toolkit 강제
+- 테스트: 103 → 159개. design-gate 막힘 · 통과 경우, B-003, 순서 네 줄 · 문서 주인 줄, 새 세션 안내, unity-yaml(fixture `tests/fixtures/unity/`, 편집 명령 없음), ui-toolkit 프로젝트 고유 내용 없음. 규칙 ID 48 → 49, 안내 줄 8 → 9, SHOULD 26 → 27
+- 주입 글자 수 (설치 경로 기준): unity build 6,265자 → 6,372자, learn 6,686자 → 6,793자, learn + 경고 6,884자 → 6,991자
+- 기존 프로젝트: 플러그인 업데이트 후 `/zoe-pipeline:update`
+
 ## 1.2.1 — 2026-12-05
 
 자체 eli5 스킬을 빼고 커뮤니티 `eli5` 스킬을 쓴다 (1.2.0 지시 수정분 미반영). 첫 실사용(반격 히트스톱, 코드 4파일 약 15줄에 문서가 작업 절반) 메모 3개. 규칙 ID · 심각도 그대로.

@@ -2,9 +2,9 @@
 
 질문 수준·컨디션과 무관하게 일정 수준 이상의 결과가 나오게 하는 개인 게임 개발용 Claude Code 플러그인.
 
-> **현재 1.2.1**
+> **현재 1.3.0**
 > 1.0 — 규칙 주입·learn/build 모드·기록 템플릿이 실제 프로젝트(Unity)에서 한 바퀴 돈 상태. `/feature` 등 스킬·분석기는 이후 단계.
-> 지금 있는 것은 규칙 주입, 템플릿, 프로젝트 적용·갱신 명령(`/zoe-pipeline:init`, `/zoe-pipeline:update`), 외부 자료 대조 명령(`/zoe-pipeline:ingest`), 기능 끝 독립 리뷰 에이전트, 세션 진단 스크립트(`tools/session-stats.py`)입니다. 개발 흐름 스킬(`/fix`, `/feature` 등)·검증 hook·분석기는 아직 없습니다 (`CAPABILITIES.md`의 ⏳ 항목).
+> 지금 있는 것은 규칙 주입, 템플릿, 프로젝트 적용·갱신 명령(`/zoe-pipeline:init`, `/zoe-pipeline:update`), 외부 자료 대조 명령(`/zoe-pipeline:ingest`), 기능 끝 독립 리뷰 에이전트, 세션 진단 스크립트(`tools/session-stats.py`), Unity YAML 읽기 도구(`tools/unity-yaml.py`), 설계 게이트 전 `보는 페이지:` 칸을 확인하는 첫 강제 hook입니다. 개발 흐름 스킬(`/fix`, `/feature` 등)·컴파일 hook·분석기는 아직 없습니다 (`CAPABILITIES.md`의 ⏳ 항목).
 
 ## 설치
 
@@ -50,7 +50,7 @@ Windows에서는 Git for Windows(bash)가 필요합니다. 없으면 hook이 조
 
 | 키 | 값 | 뜻 |
 |---|---|---|
-| `pipeline` | `1.2.1` | 이 프로젝트가 맞춘 플러그인 버전. 설치본과 다르면 세션 시작 시 경고 |
+| `pipeline` | `1.3.0` | 이 프로젝트가 맞춘 플러그인 버전. 설치본과 다르면 세션 시작 시 경고 |
 | `mode` | `learn` / `build` | 게임플레이 코드를 누가 쓰는가의 기본값 |
 | `engine` | `unity` | `rules/<engine>-style.md`, `rules/<engine>-assets.md`를 주입 |
 | `commit` | `never` / `on-request` | 커밋 권한 |
@@ -60,6 +60,8 @@ Windows에서는 Git for Windows(bash)가 필요합니다. 없으면 hook이 조
 기능 기록(spec · design · review md)이 원본이고, 판단할 때는 md를 열지 않아도 되게 **보는 페이지** 하나를 함께 둡니다. 이펙트·UI·카메라·아트처럼 눈으로 고르는 선택은 대안마다 큰 그림 · 게임 안 맥락 · 비교 숫자가 들어간 미리보기 페이지 없이 게이트를 열지 않고(W-014, MUST), 대안이 둘 이상이거나 새 시스템이 생기거나 수정 파일이 3개 이상이거나 설계가 2차 이상으로 바뀌면 코드 이름 없이 읽히는 쉬운 설명 페이지를 만듭니다(W-015). 고르는 건 여전히 질문 한 번이고, 페이지는 기능마다 하나를 갱신합니다. 페이지를 만드는 도구가 없으면 같은 내용을 로컬 HTML 파일로 만듭니다. learn 모드에서는 설계안 없이 문제·제약·영향 범위까지만 보여 줍니다. 링크는 `design.md`의 `보는 페이지:` 줄에 남깁니다.
 
 작은 변경(수정 파일 4개 이하 · 새 에셋 없음)은 설명 페이지를 생략합니다. 눈으로 고르는 선택이 있으면 크기와 상관없이 미리보기 페이지는 만듭니다(W-014).
+
+**강제 hook (1.3.0)** — 질문 상자(`AskUserQuestion`)를 띄우기 직전에 `hooks/design-gate`가 진행 중인 기능(`Docs/features/*/design.md` 중 `- [ ] 승인` 줄이 있는 것)의 `보는 페이지:` 칸을 봅니다. 링크 · 로컬 HTML 경로 · `해당 없음: <이유>` 중 하나가 아니면(비었거나 템플릿 문구 그대로) 질문을 막고 칸을 채우라고 돌려줍니다. 진행 중인 기능이 없거나 둘 이상이면, 또는 승인된 상태면 막지 않으므로 커밋 승인 같은 다른 질문은 그대로 뜹니다. 주입 글자는 늘지 않습니다.
 
 ### 설명 스킬 (외부, 따로 설치)
 
@@ -98,6 +100,22 @@ python tools/session-stats.py ~/.claude/projects/<프로젝트 폴더 이름>/<�
 
 세션 기록을 모델 없이 집계합니다: 작업 시간(사람 대기 제외), 오래 걸린 도구 호출 · 모델 응답, 컨텍스트가 크게 뛴 호출, 서브에이전트(리뷰어) 토큰·시간, 이미지 수. review.md의 토큰 칸에는 이 출력을 붙입니다.
 
+## 기능마다 새 세션
+
+기능 하나가 끝나면(시연 통과 · 커밋 안내 뒤) 회고 보고서와 **다음 기능은 새 세션에서** 시작합니다. 대화가 길어질수록 호출마다 다시 읽는 컨텍스트가 커져 느려지고 토큰이 늘어납니다 (1.2.0 세션 진단). 기능 기록이 파일(`Docs/features/<기능>/`)에 있어서 새 세션도 이어서 할 수 있습니다.
+
+## Unity YAML 읽기 (읽기 전용)
+
+클립 · 프리팹 · 씬 YAML은 수 MB라 통째로 읽으면 컨텍스트만 차지합니다. 필요한 부분만 짧은 표로 봅니다. 편집 기능은 없습니다 (에셋 수정은 에디터 · Unity CLI).
+
+```
+python tools/unity-yaml.py clip <클립.anim | 모델.fbx.meta>          # 애니메이션 이벤트: 함수 · Int/Float/String · 시각(초) · 프레임
+python tools/unity-yaml.py tree <프리팹 | 씬> [--component 이름]      # 계층 · 컴포넌트, Variant면 덮어쓴 값만, 지정 컴포넌트의 직렬화 필드
+python tools/unity-yaml.py refs <GUID | 에셋 경로>                    # GUID → 경로, 이 에셋을 참조하는 파일
+```
+
+`--limit N`(표 줄 수, 기본 30)을 넘으면 "N개 더"로 자릅니다. 프로젝트 루트는 파일 위치에서 찾고, 다르면 `--project`로 줍니다.
+
 ## 외부 자료 넣기
 
 글·영상 자막·다른 저장소·메모를 넣으면 파이프라인의 기능 목록(`CAPABILITIES.md`)·규칙과 대조해, 이미 있는 것 · 새로 넣을 만한 것 · 버릴 것으로 나눈 보고서를 만듭니다. 어느 프로젝트에서나 실행할 수 있습니다 (`pipeline.json` 불필요).
@@ -113,15 +131,15 @@ python tools/session-stats.py ~/.claude/projects/<프로젝트 폴더 이름>/<�
 | 경로 | 내용 |
 |---|---|
 | `.claude-plugin/` | 플러그인 매니페스트, 마켓플레이스 정의 |
-| `hooks/` | 세션 시작 시 규칙 주입. `run-hook.cmd`는 Windows·Unix 겸용 실행기 |
+| `hooks/` | 세션 시작 시 규칙 주입(`session-start`), 설계 게이트 전 `보는 페이지:` 칸 확인(`design-gate`). `run-hook.cmd`는 Windows·Unix 겸용 실행기 |
 | `rules/` | 1층 규칙. 작업(W) · 버그 패턴(B) · 코드(C) · 에셋(A) · 커밋(G) |
 | `agents/` | 독립 리뷰 에이전트 `reviewer` (작성 대화 없이 diff · spec · design · 규칙만 봄) |
 | `skills/` | 명령. `init`(처음 적용), `update`(버전 올리기·값 변경), `ingest`(외부 자료 대조 보고서, 홈 폴더에만 저장) |
-| `templates/` | 기능 기록(spec · design · review), learn 모드 과제지(assignment), 기본값 표, `pipeline.json`, 새 프로젝트용 CLAUDE.md 뼈대, Unity 폴더 구조 제안(unity-layout), 설명 스킬에 넘기는 주제(explain-topic), 규정 체크리스트 |
-| `guides/` | 디버깅 절차, 형식 검증 정책(FORMAL_VERIFY), Unity CLI 콘솔 확인(unity-cli) |
-| `tools/` | 세션 진단 스크립트 `session-stats.py` |
+| `templates/` | 기능 기록(spec · design · review), learn 모드 과제지(assignment), 기본값 표, `pipeline.json`, 새 프로젝트용 CLAUDE.md 뼈대, Unity 폴더 구조 제안 · 문서 주인 · 도메인 규칙 파일 자리(unity-layout), UI Toolkit 규칙(ui-toolkit), 설명 스킬에 넘기는 주제(explain-topic), 규정 체크리스트 |
+| `guides/` | 디버깅 절차(순서가 꼬이는 버그는 순서도부터), 형식 검증 정책(FORMAL_VERIFY), Unity CLI 콘솔 확인(unity-cli) |
+| `tools/` | 세션 진단 `session-stats.py`, Unity YAML 읽기 `unity-yaml.py` |
 | `metrics/` | 기준선 CSV 형식 |
-| `tests/` | hook 테스트 |
+| `tests/` | hook · 도구 테스트 (`fixtures/`에 예제 세션 · Unity YAML) |
 | `CAPABILITIES.md` | 파이프라인이 가진 기능 목록 (P-ID). `/ingest`의 대조 기준 |
 | `CHANGELOG.md` | 버전별 변경 내역 |
 

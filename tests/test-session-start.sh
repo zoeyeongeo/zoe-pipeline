@@ -30,7 +30,7 @@ import re,sys
 ctx=sys.stdin.buffer.read().decode("utf-8")
 ids=[m for f in sys.argv[1:] for m in re.findall(r"^### ([A-Z]-\d{3}) ", open(f,encoding="utf-8").read(), re.M)]
 bad=[i for i in ids if len(re.findall(r"^"+i+r" ", ctx, re.M))!=1]
-if bad or len(ids)!=48: print("  ids=%d bad=%s" % (len(ids), bad)); sys.exit(1)
+if bad or len(ids)!=49: print("  ids=%d bad=%s" % (len(ids), bad)); sys.exit(1)
 '
 # "- X-: 경로" 줄 → 경로 목록. 존재 확인은 bash로 한다 (테스트의 ROOT는 /c/… 형식이라 Windows python이 못 찾음)
 detail_paths() { local l; while IFS= read -r l; do [[ $l =~ ^-\ [A-Z]-:\ (.+)$ ]] && printf '%s\n' "${BASH_REMATCH[1]}"; done; }
@@ -64,7 +64,7 @@ done
 [[ $ctx != *"- 이유:"* && $ctx != *"- 강제:"* ]]; check "정상 설정: 이유·강제 칸 주입 안 함" $?
 n="$(printf '%s' "$ctx" | inst_count)"
 [ "$n" -le "$BUDGET" ]; check "정상 설정(build): 본문 ${n}자(설치 경로 기준) <= ${BUDGET}자" $?
-printf '%s' "$ctx" | python3 -c "$ID_CHECK" "$ROOT"/rules/*.md; check "정상 설정: rules/*.md의 모든 규칙 ID가 한 번씩 (48개)" $?
+printf '%s' "$ctx" | python3 -c "$ID_CHECK" "$ROOT"/rules/*.md; check "정상 설정: rules/*.md의 모든 규칙 ID가 한 번씩 (49개, B-003 +1)" $?
 printf '%s' "$ctx" | paths_ok 5; check "정상 설정: 상세 경로 5개가 실제 파일" $?
 [[ $ctx == *"build — "* ]]; check "정상 설정: build 모드 문구" $?
 [[ $ctx == *"쪽지시험은 사용자가 요청할 때만"* ]]; check "정상 설정: build 쪽지시험은 요청 시만" $?
@@ -85,7 +85,7 @@ notes_in_ctx() { # $1 본문, $2 기대 개수, $3… 규칙 파일. `출처:` �
   [ "$n" -eq "$want" ] && [ "$miss" -eq 0 ]
 }
 R="$ROOT/rules"
-notes_in_ctx "$ctx" 8 "$R/common.md" "$R/bugs.md" "$R/unity-style.md" "$R/unity-assets.md" "$R/commit.md"; check "정상 설정: 파일 머리 안내 줄(출처 제외) 8개 주입" $?
+notes_in_ctx "$ctx" 9 "$R/common.md" "$R/bugs.md" "$R/unity-style.md" "$R/unity-assets.md" "$R/commit.md"; check "정상 설정: 파일 머리 안내 줄(출처 제외) 9개 주입" $?
 src_hit=0
 for spec in bugs.md:4 commit.md:4 unity-style.md:3; do
   l="$(sed -n "${spec#*:}p" "$R/${spec%%:*}")"; l="${l%$'\r'}"
@@ -122,7 +122,7 @@ awk '/^## 수정 파일/,/^## 승인/' "$ROOT/templates/design.md" | grep -qF '�
 [[ $ctx == *"- A- 파일 안내: 미리보기(W-014)"*"1/60초 간격"* ]]; check "정상 설정: Unity 미리보기 안내에 1/60초 표" $?
 ! grep -qE 'script eval|report\.md|Artifact|아티팩트' "$R/common.md" "$R/commit.md"; check "common.md·commit.md 엔진·도구·파일 이름 없음 (1.1.1, W-007 예외 줄의 프리팹은 제외)" $?
 sev="$(grep -h '^- 심각도:' "$R"/*.md | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
-[ "$sev" = " 16 - 심각도: MUST; 6 - 심각도: NIT; 26 - 심각도: SHOULD;" ] || { echo "  $sev"; false; }; check "심각도 개수 MUST 16 · SHOULD 26 · NIT 6 (W-014 승격 +1/-1, C-024 +1)" $?
+[ "$sev" = " 16 - 심각도: MUST; 6 - 심각도: NIT; 27 - 심각도: SHOULD;" ] || { echo "  $sev"; false; }; check "심각도 개수 MUST 16 · SHOULD 27 · NIT 6 (W-014 승격 +1/-1, C-024 +1, B-003 +1)" $?
 # 1.2.0 보여 주기: W-014 MUST 본문
 w014="$(printf '%s
 ' "$ctx" | grep '^W-014 ')"
@@ -217,6 +217,101 @@ grep -q '^name: reviewer$' "$REV"; check "reviewer: 에이전트 이름" $?
 [ "$(grep -cE '^[1-4]\. (프로젝트 루트 경로|diff 범위|기능 기록 폴더|규칙 파일 경로)' "$REV")" -eq 4 ]; check "reviewer: 입력 4가지" $?
 grep -qF '파일을 고치거나 만들지 않는다' "$REV"; check "reviewer: 파일 안 고침" $?
 awk '/^### W-013 /,/^- 출처/' "$ROOT/rules/common.md" | grep -qF 'zoe-pipeline:reviewer'; check "W-013에 reviewer" $?
+
+# 9. 1.3.0 첫 강제 hook: 설계 게이트 전 `보는 페이지:` 칸 (A)
+GATE_HJ="$ROOT/hooks/hooks.json"
+python3 -c '
+import json,sys
+h=json.load(open(sys.argv[1],encoding="utf-8"))["hooks"]["PreToolUse"]
+assert len(h)==1 and h[0]["matcher"]=="AskUserQuestion"
+c=h[0]["hooks"][0]; assert c["type"]=="command" and c["command"].endswith("run-hook.cmd\" design-gate")
+' "$GATE_HJ"; check "design-gate: PreToolUse · AskUserQuestion · command 훅" $?
+! LC_ALL=C grep -qP '[^\x00-\x7F]' "$GATE_HJ"; check "hooks.json ASCII 전용" $?
+GP="$TMP/gate"; mkdir -p "$GP/.claude" "$GP/Docs/features/a"; printf '{}' > "$GP/.claude/pipeline.json"
+gate() { # $1 design.md 내용 → 종료 코드, stderr는 $TMP/gate.err
+  printf '%s' "$1" > "$GP/Docs/features/a/design.md"
+  printf '{"tool_name":"AskUserQuestion","tool_input":{}}' | CLAUDE_PROJECT_DIR="$GP" bash "$HOOK" design-gate 2> "$TMP/gate.err" >/dev/null
+}
+design_with() { printf '# a\n보는 페이지: %s\n\n## 승인\n- [ ] 승인 (날짜: )\n' "$1"; }
+tpl_page="$(grep '^보는 페이지:' "$ROOT/templates/design.md")"
+gate "$(printf '# a\n%s\n\n## 승인\n- [ ] 승인 (날짜: )\n' "$tpl_page")"; [ $? -eq 2 ]; check "design-gate: 템플릿 문구 그대로 → 막힘(2)" $?
+grep -qF '`보는 페이지:` 칸을 채운 뒤 다시 물으세요: 링크 · 로컬 HTML 경로 · `해당 없음: <이유>`' "$TMP/gate.err" && [ "$(grep -c '' "$TMP/gate.err")" -eq 1 ]; check "design-gate: 막을 때 고칠 방법 한 줄 (stderr)" $?
+for v in "" "해당 없음" "해당 없음: <이유>" "TBD"; do
+  gate "$(design_with "$v")"; [ $? -eq 2 ]; check "design-gate: \"$v\" → 막힘" $?
+done
+gate "$(printf '# a\n\n## 승인\n- [ ] 승인 (날짜: )\n')"; [ $? -eq 2 ]; check "design-gate: 칸 줄 없음 → 막힘" $?
+for v in "https://claude.ai/public/artifacts/x" "[설명](https://example.com/p)" "Docs/features/a/eli5/index.html" 'Docs\features\a\preview\index.HTM' "해당 없음: 숫자만 바꾸는 작은 변경" "해당 없음 - 눈으로 고를 것 없음"; do
+  gate "$(design_with "$v")"; check "design-gate: \"$v\" → 통과" $?
+done
+gate "$(design_with "" | sed 's/- \[ \] 승인/- [x] 승인/')"; check "design-gate: 승인된 design.md → 통과" $?
+gate "$(design_with "" | tr -d '\r' | sed 's/^- \[ \] 승인.*$//')"; check "design-gate: 승인 줄 없는 design.md → 통과" $?
+rm -f "$GP/Docs/features/a/design.md"
+printf '{}' | CLAUDE_PROJECT_DIR="$GP" bash "$HOOK" design-gate; check "design-gate: design.md 없음 → 통과" $?
+mkdir -p "$GP/Docs/features/b"; design_with "" > "$GP/Docs/features/a/design.md"; design_with "" > "$GP/Docs/features/b/design.md"
+printf '{}' | CLAUDE_PROJECT_DIR="$GP" bash "$HOOK" design-gate; check "design-gate: 진행 중 기능 둘 이상 → 통과" $?
+rm -rf "$GP/Docs/features/b"; printf '# a\r\n보는 페이지: \r\n- [ ] 승인\r\n' > "$GP/Docs/features/a/design.md"
+printf '{}' | CLAUDE_PROJECT_DIR="$GP" bash "$HOOK" design-gate 2>/dev/null; [ $? -eq 2 ]; check "design-gate: CRLF design.md도 막힘" $?
+printf '{}' | CLAUDE_PROJECT_DIR="$TMP/none" bash "$HOOK" design-gate; check "design-gate: pipeline.json 없는 프로젝트 → 통과" $?
+mkdir -p "$TMP/my gate/.claude" "$TMP/my gate/Docs/features/x"; printf '{}' > "$TMP/my gate/.claude/pipeline.json"; design_with "" > "$TMP/my gate/Docs/features/x/design.md"
+printf '{}' | CLAUDE_PROJECT_DIR="$TMP/my gate" bash "$HOOK" design-gate 2>/dev/null; [ $? -eq 2 ]; check "design-gate: 경로 공백에서도 동작" $?
+grep -qF '`해당 없음: <이유>`' "$ROOT/templates/design.md"; check "templates/design.md 보는 페이지 칸에 해당 없음: <이유> 형식" $?
+
+# 10. 1.3.0 B-003 · 구현 단계 순서 · 문서 주인 · 새 세션 (B · C · D · F)
+ctx_ok="$(run_hook "$TMP/ok" | ctx_of)"
+[[ $ctx_ok == *$'\n'"B-003 SHOULD 시도 흔적 되돌리기"$'\n'* ]]; check "B-003: SHOULD 제목 한 줄로 주입" $?
+[ "$(grep -l '^### B-003 ' "$R"/*.md)" = "$R/bugs.md" ]; check "B-003: bugs.md에만" $?
+awk '/^### B-003 /,/^- 출처/' "$R/bugs.md" | grep -qF '시연 회차가 2번 이상' && awk '/^### B-003 /,/^- 출처/' "$R/bugs.md" | grep -qF 'review.md에 적는다'; check "B-003: 본문 (시연 2회 이상 · review.md 기록)" $?
+! grep -qE 'Unity|유니티|script eval|Artifact|아티팩트' "$R/bugs.md"; check "bugs.md 엔진 · 도구 이름 없음" $?
+DES="$ROOT/templates/design.md"
+awk '/^## 구현 단계/,/^## 수정 파일/' "$DES" > "$TMP/steps"
+grep -qF '의존되는 것이 먼저 (타입 참조 · 상속 · 인터페이스 구현 · 호출)' "$TMP/steps" && grep -qF '"함께 바꿔야 컴파일" 표시' "$TMP/steps" && grep -qF '순환이면 같은 단계' "$TMP/steps" && grep -qF '에셋 작업은 그것이 필요해지는 코드 단계 뒤' "$TMP/steps"; check "templates/design.md 구현 단계 순서 네 줄" $?
+grep -qF 'design.md 구현 단계와 같은 기준' "$ROOT/templates/assignment.md"; check "templates/assignment.md 과제 순서 기준" $?
+own_ok=0
+for f in spec design review; do
+  sed -n 2p "$ROOT/templates/$f.md" | grep -q '^문서 주인: 사람 검토 (사람 검토: spec · design · review · 규칙 · CLAUDE.md / AI 관리: TODO · 보고서 · 진행 기록 · 설명 페이지)$' || { echo "  $f.md 2번째 줄"; own_ok=1; }
+done
+[ "$own_ok" -eq 0 ]; check "spec · design · review 템플릿 머리에 문서 주인 줄" $?
+grep -q '^## 문서 주인' "$LAY" && grep -qF '**사람 검토**' "$LAY" && grep -qF '**AI 관리**' "$LAY"; check "unity-layout.md 문서 주인 표" $?
+[[ $(printf '%s\n' "$ctx_ok" | grep '^W-013 ') == *"회고 보고서와 다음 기능은 새 세션에서"* ]]; check "W-013: 다음 기능은 새 세션 안내 (F)" $?
+grep -qF '다음 기능은 새 세션에서' "$ROOT/skills/init/SKILL.md" && grep -qF '다음 기능은 새 세션에서' "$ROOT/README.md"; check "init · README: 다음 기능은 새 세션 안내" $?
+grep -qF '순서도부터' "$ROOT/guides/debugging.md" && grep -qF 'FORMAL_VERIFY.md' "$ROOT/guides/debugging.md"; check "guides/debugging.md: 순서가 꼬이는 버그는 순서도 → FORMAL_VERIFY (G)" $?
+
+# 11. 1.3.0 Unity YAML 읽기 도구 (H)
+UY="$ROOT/tools/unity-yaml.py"; FX="$ROOT/tests/fixtures/unity"
+uy() { python3 "$UY" "$@"; }
+o="$(uy clip "$FX/Assets/Attack.anim")"
+[[ $o == *"| 0.25 | 7.5 | CueTrigger | 1 | 0 |"* && $o == *"| 0.55 | 16.5 | HitTrigger | 0 | 1.5 | heavy |"* && $o == *"30 fps"* ]]; check "unity-yaml clip: 이벤트 시각 · 함수 · Int · Float · String" $?
+o="$(uy clip "$FX/Assets/Model.fbx.meta")"
+[[ $o == *"Swing"* && $o == *"| 0.5 | 20 | HitTrigger | 2 |"* ]]; check "unity-yaml clip: 모델 가져오기 설정 클립 (정규화 시각 → 프레임)" $?
+o="$(uy tree "$FX/Assets/Base.prefab" --component mover)"
+[[ $o == *"- Root [Transform, Mover]"*"  - Hand (꺼짐) [Transform]"* ]]; check "unity-yaml tree: 계층 · 컴포넌트 · 스크립트 이름" $?
+[[ $o == *"| speed | 2.5 |"* && $o == *"| hand | → Hand (Transform) |"* && $o == *"| clip | → Assets/Attack.anim |"* ]]; check "unity-yaml tree --component: 직렬화 필드 값 · 참조 풀기" $?
+o="$(uy tree "$FX/Assets/Variant.prefab")"
+[[ $o == *"Variant 원본 Assets/Base.prefab"* && $o == *"| Root | Mover | speed | 4 |"* && $o == *"| Root | GameObject | m_Name | Root_Big |"* && $o != *"컴포넌트 제거"* ]]; check "unity-yaml tree: Variant는 덮어쓴 값만 따로" $?
+o="$(uy refs "$FX/Assets/Base.prefab")"
+[[ $o == *"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb1 → Assets/Base.prefab — 참조하는 파일 1개"* && $o == *"| Assets/Variant.prefab | 3 |"* ]]; check "unity-yaml refs: 경로 → GUID · 참조하는 파일" $?
+o="$(uy refs aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1 --project "$FX")"
+[[ $o == *"→ Assets/Attack.anim"* && $o == *"| Assets/Base.prefab | 1 |"* ]]; check "unity-yaml refs: GUID → 경로" $?
+o="$(uy tree "$FX/Assets/Base.prefab" --component mover --limit 2)"
+[[ $o == *"… 3개 더"* ]]; check "unity-yaml: --limit 넘으면 N개 더" $?
+o="$(uy 2>&1)"; [[ $o == *"clip"*"tree"*"refs"* ]]; check "unity-yaml: 인자 없으면 사용법" $?
+! grep -qE "open\([^)]*['\"][wa]|\.write\(|os\.(remove|rename|replace|unlink)|shutil" "$UY"; check "unity-yaml: 파일 쓰기 · 편집 명령 없음" $?
+! uy edit "$FX/Assets/Base.prefab" >/dev/null 2>&1; check "unity-yaml: edit 같은 하위 명령 없음" $?
+[[ $ctx_ok == *"- A- 파일 안내: YAML(클립 · 프리팹 · 씬)은 통째로 읽지 말고 tools/unity-yaml.py로"* ]]; check "정상 설정: Unity 안내 줄에 YAML 도구" $?
+[[ $(run_hook "$TMP/unreal" | ctx_of) != *"unity-yaml"* ]]; check "unreal: YAML 도구 안내 없음" $?
+
+# 12. 1.3.0 UI Toolkit 템플릿 · 도메인 규칙 파일 (I)
+UT="$ROOT/templates/ui-toolkit.md"
+[ -f "$UT" ] && grep -qF 'project://database/Assets/' "$UT" && grep -qF '팔레트' "$UT" && grep -qF 'btn btn--primary' "$UT" && grep -qF 'ViewModel' "$UT" && grep -qF '상수' "$UT"; check "ui-toolkit.md: 절대 경로 · 토큰 2단계 · 컴포넌트 클래스 · 역할 분리 · 이름 상수" $?
+grep -qF '빈 목록 ↔ 가득 찬 목록' "$UT" && grep -qF '가장 짧은 문구 ↔ 가장 긴 문구' "$UT" && grep -qF '켜기 ↔ 끄기' "$UT" && grep -qF '버튼 상태' "$UT"; check "ui-toolkit.md: 극단 상태 검증 목록" $?
+grep -qF 'W-014' "$UT" && grep -qF '버전 확인' "$UT"; check "ui-toolkit.md: 목업 → UXML(W-014) · 버전 확인 표시" $?
+bad_path="$(grep -o 'Assets/[^` )<>]*' "$UT" | grep -v '^Assets/\.\.\.' | while read -r a; do grep -F "$a" "$UT" | grep -qE '<예: [^>]*'"${a//./\\.}" || echo "$a"; done)"
+[ -z "$bad_path" ] || echo "  $bad_path"; [ -z "$bad_path" ]; check "ui-toolkit.md: 구체 경로는 채울 칸 예시뿐 (프로젝트 고유 경로 없음)" $?
+grep -q '^| 팝업 · 모달 처리 방식 | `<[^>]*>` |$' "$UT"; check "ui-toolkit.md: 팝업 라이브러리는 채울 칸" $?
+! grep -qiE 'Archer|Berserker|Golem|Goblin|Suntail|BroAudio|MagicaCloth|King|Dungeon' "$UT" "$LAY"; check "ui-toolkit.md · unity-layout.md: 프로젝트 고유 이름 없음" $?
+grep -q '^## 도메인 규칙 파일' "$LAY" && grep -qF '만들기 전에 참조' "$LAY" && grep -qF 'Variant' "$LAY"; check "unity-layout.md: 도메인 규칙 파일 자리 · Variant 예시" $?
+grep -qF 'templates/ui-toolkit.md' "$ROOT/skills/init/SKILL.md" && grep -qF '제안만' "$ROOT/skills/init/SKILL.md"; check "init: UI Toolkit 템플릿 제안 (강제 아님)" $?
+[[ $ctx_ok != *"ui-toolkit"* ]]; check "정상 설정: UI Toolkit 템플릿은 주입 안 함" $?
 
 # 8. 매니페스트 설명에 아직 없는 기능(CAPABILITIES ⏳)을 적지 않는다
 ! grep -E '"description".*(/fix|/feature|기계적 검증)' "$ROOT/.claude-plugin/plugin.json" >/dev/null; check "plugin.json 설명에 없는 기능 없음" $?

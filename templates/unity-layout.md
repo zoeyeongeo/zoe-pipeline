@@ -12,9 +12,9 @@
 ├─ README.md
 ├─ Docs/
 │  ├─ CLAUDE.md           기획 요약 · 확정된 것 · 문서 관리
-│  ├─ features/<기능>/    spec.md · design.md · review.md · preview/ · eli5/ (W-010)
+│  ├─ features/<기능>/    feature.md · work.md(커밋 안 함) · preview/ · eli5/ (W-010)
 │  ├─ rules/              도메인 규칙 파일 (UI.md · Unit.md …, 쓰는 프로젝트만)
-│  ├─ systems/            시스템 카탈로그 (design.md "영향 범위" 근거)
+│  ├─ systems/            시스템 카탈로그 (work.md "영향 범위" 근거)
 │  └─ Guides/             사람이 읽는 안내 (선택)
 └─ Assets/
    ├─ Code/               직접 짠 코드 (도메인별 폴더)
@@ -55,12 +55,12 @@
 
 ## 문서 주인
 
-문서마다 누가 주인인지 정해 두면, 사람은 자기 몫만 읽고 검토한다. 템플릿(spec · design · review) 머리에도 같은 줄이 있다.
+문서마다 누가 주인인지 정해 두면, 사람은 자기 몫만 읽고 검토한다. 기능 기록 템플릿(feature · work) 머리에도 같은 줄이 있다. 기능에서 사람이 판단하는 곳은 보는 페이지(`eli5/`)이고, md는 사람이 읽는다고 생각하지 않고 쓴다.
 
 | 주인 | 문서 | 사람이 하는 일 |
 |---|---|---|
-| **사람 검토** | spec · design · review, 규칙 파일, CLAUDE.md (네 곳), 도메인 규칙 파일 | 읽고 확정한다. AI가 초안을 써도 확정은 사람 |
-| **AI 관리** | TODO.md, 보고서(회고 · intake), 진행 기록, 설명 페이지(`eli5/`) · 미리보기(`preview/`) | 필요할 때 읽는다. 내용 관리는 AI |
+| **사람 검토** | feature.md `## 결정` 절, 규칙 파일, CLAUDE.md (네 곳), 도메인 규칙 파일 | 읽고 확정한다. AI가 초안을 써도 확정은 사람 |
+| **AI 관리** | feature.md 나머지(머리 칸 · 수정 파일 · 지적 · learn), work.md(커밋 안 함), TODO.md, 보고서(회고 · intake), 설명 페이지(`eli5/`) · 미리보기(`preview/`) | 필요할 때 읽는다. 내용 관리는 AI. 판단은 보는 페이지에서 |
 
 ## 도메인 규칙 파일
 

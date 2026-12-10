@@ -8,4 +8,4 @@
 - 첫 예시 행은 `baseline-template.csv`
 
 ## 기능당 한 줄 기록 (0단계)
-도입 후에는 각 `Docs/features/<기능>/review.md`에서 집계한다 (4단계 스크립트).
+도입 후에는 각 `Docs/features/<기능>/feature.md`에서 집계한다 (`tools/feature-stats.py`. 1.4.0 전 기능은 `review.md`, 도구는 "옛 형식 N개"로만 센다).

@@ -2,6 +2,22 @@
 
 > `/ingest` 보고서(intake)는 저장소에 두지 않는다. 실행한 사람의 홈 폴더(`~/.claude/zoe-pipeline/intake/`)에만 저장되고, 반영할 때 결론만 여기 남긴다.
 
+## 1.4.0 — 2026-12-10
+
+기능 기록을 사람용(보는 페이지)과 기계용(feature.md)으로 나눔. 완료 조건은 파일이 아니라 리뷰 실행. 설계 게이트가 참고 칸(다른 게임의 감각 · 공식 문서 · 공개 코드의 구현)도 확인. `commit: steps`로 구현 단계마다 커밋해 사람이 IDE에서 개입하기 쉽게.
+
+- 기능 기록: `templates/feature.md` 신규 (커밋) — 머리 고정 키 줄(상태 · 승인 · 보는 페이지 · 참고 감각 · 참고 구현 · 브랜치 · 플러그인 · 모드 · 모델 · 토큰 · 리뷰), `## 결정`(10줄 이내, 사람 검토), `## 수정 파일`, `## 지적`(설명 열 없음, 처리 칸), `## learn`. `templates/work.md` 신규 (커밋 안 함) — 목표 · 동작 · 게임 감각 · 예외 · 참고 · 설계안 · 가정 · 질문 · 구현 단계 · 완료 조건 · 파이프라인 메모. `templates/spec.md` · `design.md` · `review.md` 삭제 (옛 프로젝트의 커밋된 기록은 그대로)
+- W-013 (MUST 그대로): "review.md가 없으면 완료 아님" → "reviewer를 돌렸고 🔴 0이며 feature.md 머리 칸이 채워졌을 때만 완료". 규칙 글 508 → 470자. W-001 · W-006 · W-010 · W-014 · W-015 · B-003 · C-008 · learn 모드 문구의 spec/design/review 참조를 feature.md / work.md로
+- 설계 게이트 훅: feature.md(`- [ ] 승인`)와 옛 design.md를 합쳐 "정확히 하나" 조건. feature.md면 `참고 감각:` · `참고 구현:`도 `보는 페이지:`와 같은 기준으로 확인 (글 · `해당 없음: <이유>` 통과), 빈 칸은 한 줄에 모두
+- 참고 칸: work.md `## 참고` — 감각(다른 게임) · 구현(⓪ 사용자 자료 ① 내 참고 프로젝트 ② 공식 문서 · 샘플 ③ 공개 코드). 우선순위는 사용자가 말한 것 → 프로젝트 `references` → AI가 고른 것, 고정 기본값 없음. 출처 표시 · "모름" · 공개 코드는 방식만(라이선스) · 공식 문서 우선 · 웹 검색 6번 안쪽. `templates/pipeline.json`에 `references: { games: [], code: [] }`, init이 games를 묻고 code 옮겨 오기를 제안
+- 단계 커밋: `commit` 값 `steps` 추가 (기본 `never` 그대로). G-003에 한 줄 + `rules/commit.md` `commit: steps` 흐름 절(주입 안 됨): 승인 뒤 `feature/<기능>` 브랜치, 단계마다 그 단계 파일만 `<type>(<기능>): [step N] <Summary>`, 사용자 수정은 덮지 않고 커밋 안 함, 합치기 · push는 사용자. `guides/review-in-ide.md` 신규 (Rider 공식 문서 링크)
+- 지표 도구: `tools/feature-stats.py` 신규 (읽기 전용) — 기능별 · 규칙 ID별 표, 사람 수정 커밋 수, 옛 형식 개수, `--limit`
+- reviewer: 기능 폴더에서 feature.md만 읽음(work.md 안 읽음), 출력은 feature.md `## 지적` 표 + `리뷰:` 줄 + 대화용 설명. 주석 판정 5문항을 reviewer로 옮김
+- `/zoe-pipeline:init` · `update`: `steps`, `references`, `.gitignore`에 `Docs/features/*/work.md` 제안
+- 테스트: 175 → 237개
+- 주입 글자 수 (설치 경로 기준): build 6,372 → 6,354자, learn 6,793 → 6,776자, learn + 경고 6,991 → 6,974자 (commit: steps build 6,369자 — 줄인 만큼 안에서)
+- 기존 프로젝트: 플러그인 업데이트 후 `/zoe-pipeline:update` (references 추가 · `.gitignore` 제안)
+
 ## 1.3.1 — 2026-12-06
 
 플러그인 동작 변화 없음 (규칙 · 훅 · 템플릿 · 도구 · 에이전트 그대로, 주입 글자 수 변화 0). 이 저장소를 고칠 때의 안내만 더한다.

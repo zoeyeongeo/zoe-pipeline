@@ -11,7 +11,7 @@ AI가 빈칸을 자기 기본값으로 채우는 문제를 프로젝트 단위�
 | K4 | 아키텍처 구조 | 코드 폴더 CLAUDE.md | | |
 | K5 | 주요 디자인 패턴 | 코드 폴더 CLAUDE.md | | |
 | K6 | 데이터 관리 (SO, 세이브) | 코드 폴더 CLAUDE.md | | |
-| K7 | 기능별 구현 방식·범위 | /feature spec·design | 파이프라인 담당 | |
+| K7 | 기능별 구현 방식·범위 | /feature feature.md · work.md | 파이프라인 담당 | |
 | K8 | 코드 컨벤션 | zoe rules/unity-style.md | 파이프라인 담당 | 프로젝트 예외만 |
 | K9 | 커밋 컨벤션·권한 | zoe rules/commit.md + pipeline.json | | |
 | K10 | 버전 관리 (LFS, 무시 파일) | 2층 | | |

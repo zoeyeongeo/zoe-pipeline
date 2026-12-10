@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# zoe-pipeline PreToolUse hook (matcher: AskUserQuestion) — 설계 게이트 전 `보는 페이지:` 칸 확인
+# zoe-pipeline PreToolUse hook (matcher: AskUserQuestion) — 설계 게이트 전 기능 기록 머리 칸 확인
 #
-# 질문 상자를 띄우기 직전에, 진행 중인 기능(Docs/features/*/design.md 중 `- [ ] 승인` 줄이 있는 것)이
-# 정확히 하나면 그 파일의 `보는 페이지:` 칸을 본다.
-#   통과: 링크(http/https) / 로컬 HTML 경로(.html·.htm) / `해당 없음: <이유>`
-#   막음: 칸이 없거나 비었거나 템플릿 기본 문구(`<`로 시작) 그대로 → 종료 코드 2 + stderr 한 줄
+# 질문 상자를 띄우기 직전에, 진행 중인 기능(`- [ ] 승인` 줄이 있는 Docs/features/*/feature.md 또는
+# 옛 Docs/features/*/design.md)이 둘을 합쳐 정확히 하나면 그 파일의 칸을 본다.
+#   `보는 페이지:` (feature.md · design.md)
+#     통과: 링크(http/https) / 로컬 HTML 경로(.html·.htm) / `해당 없음: <이유>`
+#   `참고 감각:` · `참고 구현:` (feature.md만 — 옛 design.md에는 이 칸이 없다)
+#     통과: 글이 있음 / `해당 없음: <이유>`
+#   막음: 칸이 없거나 비었거나 템플릿 기본 문구(`<`로 시작) · `해당 없음`만 → 종료 코드 2 + stderr 한 줄
+#     (빈 칸이 여럿이면 그 이름을 모두 같은 한 줄에)
 # 진행 중인 기능이 없거나 여럿이면 막지 않는다 (잘못 막는 것보다 낫다). 커밋 승인 같은 다른 질문도
-# 이 훅을 지나므로, design.md가 없거나 승인된 상태면 그대로 통과한다.
+# 이 훅을 지나므로, 기록 파일이 없거나 승인된 상태면 그대로 통과한다.
 # 막는 방식: Claude Code hooks 문서 "Exit code 2" — PreToolUse에서 종료 코드 2는 도구 호출을 막고
 # stderr를 이유로 Claude에게 돌려준다. 다른 종료 코드는 막지 않는다 → 오류는 모두 0으로 끝낸다.
 #
@@ -22,7 +26,7 @@ PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$PWD}"
 
 shopt -s nullglob
 open=()
-for f in "${PROJECT_DIR}"/Docs/features/*/design.md; do
+for f in "${PROJECT_DIR}"/Docs/features/*/feature.md "${PROJECT_DIR}"/Docs/features/*/design.md; do
   content=""
   IFS= read -r -d '' content < "$f" || true
   content="${content//$'\r'/}"
@@ -31,32 +35,64 @@ done
 [ "${#open[@]}" -eq 1 ] || exit 0
 
 f="${open[0]}"
-page=""; found=0
+is_feature=0
+[[ $f == */feature.md ]] && is_feature=1
+
+trim() { local s="$1"; s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; REPLY="$s"; }
+
+# 칸마다 첫 `키:` 줄의 값
+page=""; sense=""; impl=""; has_page=0; has_sense=0; has_impl=0
 while IFS= read -r line || [ -n "$line" ]; do
   line="${line%$'\r'}"
   case "$line" in
-    "보는 페이지:"*) page="${line#보는 페이지:}"; found=1; break ;;
+    "보는 페이지:"*) [ "$has_page" -eq 1 ] || { page="${line#보는 페이지:}"; has_page=1; } ;;
+    "참고 감각:"*)   [ "$has_sense" -eq 1 ] || { sense="${line#참고 감각:}"; has_sense=1; } ;;
+    "참고 구현:"*)   [ "$has_impl" -eq 1 ] || { impl="${line#참고 구현:}"; has_impl=1; } ;;
   esac
 done < "$f"
 
-trim() { local s="$1"; s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; REPLY="$s"; }
-trim "$page"; page="$REPLY"
-
-ok=0
-if [ "$found" -eq 1 ] && [ -n "$page" ] && [[ $page != "<"* ]]; then
-  if [[ $page == 해당\ 없음* ]]; then
-    reason="${page#해당 없음}"
+# $1 값 → REPLY 0: 비었음 · 템플릿 문구 · `해당 없음`만 / 1: `해당 없음: <이유>` / 2: 그 밖의 글
+classify() {
+  trim "$1"; local v="$REPLY" reason
+  if [ -z "$v" ] || [[ $v == "<"* ]]; then REPLY=0; return; fi
+  if [[ $v == 해당\ 없음* ]]; then
+    reason="${v#해당 없음}"
     reason="${reason#"${reason%%[!:[:space:]-]*}"}"
     trim "$reason"; reason="$REPLY"
-    [ -n "$reason" ] && [[ $reason != "<"* ]] && ok=1
-  elif [[ $page == *http://* || $page == *https://* ]]; then
-    ok=1
-  elif [[ $page =~ \.[Hh][Tt][Mm][Ll]?([^A-Za-z]|$) ]]; then
-    ok=1
+    if [ -n "$reason" ] && [[ $reason != "<"* ]]; then REPLY=1; else REPLY=0; fi
+    return
   fi
+  REPLY=2
+}
+
+missing=()
+page_ok=0
+if [ "$has_page" -eq 1 ]; then
+  classify "$page"
+  case "$REPLY" in
+    1) page_ok=1 ;;
+    2) trim "$page"
+       if [[ $REPLY == *http://* || $REPLY == *https://* ]] || [[ $REPLY =~ \.[Hh][Tt][Mm][Ll]?([^A-Za-z]|$) ]]; then page_ok=1; fi ;;
+  esac
 fi
-[ "$ok" -eq 1 ] && exit 0
+[ "$page_ok" -eq 1 ] || missing+=("보는 페이지")
+
+if [ "$is_feature" -eq 1 ]; then
+  classify "$sense"; { [ "$has_sense" -eq 1 ] && [ "$REPLY" -ne 0 ]; } || missing+=("참고 감각")
+  classify "$impl";  { [ "$has_impl" -eq 1 ] && [ "$REPLY" -ne 0 ]; } || missing+=("참고 구현")
+fi
+
+[ "${#missing[@]}" -eq 0 ] && exit 0
 
 rel="${f#"${PROJECT_DIR}"/}"
-printf '%s\n' "${rel}의 \`보는 페이지:\` 칸을 채운 뒤 다시 물으세요: 링크 · 로컬 HTML 경로 · \`해당 없음: <이유>\` 중 하나 (W-014 · W-015)" >&2
+if [ "${#missing[@]}" -eq 1 ] && [ "${missing[0]}" = "보는 페이지" ]; then
+  msg="${rel}의 \`보는 페이지:\` 칸을 채운 뒤 다시 물으세요: 링크 · 로컬 HTML 경로 · \`해당 없음: <이유>\` 중 하나 (W-014 · W-015)"
+else
+  names=""; hints=""
+  for n in "${missing[@]}"; do names+="${names:+ · }\`${n}:\`"; done
+  [[ " ${missing[*]} " == *" 보는 페이지 "* ]] && hints+="보는 페이지는 링크 · 로컬 HTML 경로 · \`해당 없음: <이유>\` 중 하나 (W-014 · W-015)"
+  [[ " ${missing[*]} " == *" 참고 "* ]] && hints+="${hints:+, }참고 칸은 출처를 붙인 한 줄 또는 \`해당 없음: <이유>\` (templates/work.md \`## 참고\`)"
+  msg="${rel}의 ${names} 칸을 채운 뒤 다시 물으세요: ${hints}"
+fi
+printf '%s\n' "$msg" >&2
 exit 2

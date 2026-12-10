@@ -1,6 +1,6 @@
 # UI Toolkit 규칙 (도메인 규칙 파일 템플릿)
 
-문서 주인: 사람 검토 (사람 검토: spec · design · review · 규칙 · CLAUDE.md / AI 관리: TODO · 보고서 · 진행 기록 · 설명 페이지)
+문서 주인: 사람 검토 (사람 검토: feature.md 결정 절 · 규칙 · CLAUDE.md · 도메인 규칙 / AI 관리: feature.md 나머지 · work.md · TODO · 보고서 · 설명 페이지)
 
 > UI Toolkit을 쓰는 프로젝트가 `Docs/rules/UI.md`로 복사해 쓴다 (`templates/unity-layout.md` "도메인 규칙 파일"). 쓸지는 프로젝트 선택이고, 플러그인 규칙(W · B · C · A · G)이 아니다.
 > CLAUDE.md에 연결: "UI 화면(UXML · USS · 화면 코드)을 만들거나 고치기 전에 `Docs/rules/UI.md`를 읽는다".

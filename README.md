@@ -2,9 +2,9 @@
 
 질문 수준·컨디션과 무관하게 일정 수준 이상의 결과가 나오게 하는 개인 게임 개발용 Claude Code 플러그인.
 
-> **현재 1.4.0**
+> **현재 1.5.0**
 > 1.0 — 규칙 주입·learn/build 모드·기록 템플릿이 실제 프로젝트(Unity)에서 한 바퀴 돈 상태. `/feature` 등 스킬·분석기는 이후 단계.
-> 지금 있는 것은 규칙 주입, 템플릿, 프로젝트 적용·갱신 명령(`/zoe-pipeline:init`, `/zoe-pipeline:update`), 외부 자료 대조 명령(`/zoe-pipeline:ingest`), 기능 끝 독립 리뷰 에이전트, 세션 진단 스크립트(`tools/session-stats.py`), 기능 지표 도구(`tools/feature-stats.py`), Unity YAML 읽기 도구(`tools/unity-yaml.py`), 설계 게이트 전 `보는 페이지:` · 참고 칸을 확인하는 첫 강제 hook입니다. 개발 흐름 스킬(`/fix`, `/feature` 등)·컴파일 hook·분석기는 아직 없습니다 (`CAPABILITIES.md`의 ⏳ 항목).
+> 지금 있는 것은 규칙 주입, 템플릿, 프로젝트 적용·갱신 명령(`/zoe-pipeline:init`, `/zoe-pipeline:update`), 외부 자료 대조 명령(`/zoe-pipeline:ingest`), 기능 끝 독립 리뷰 에이전트, 세션 진단 스크립트(`tools/session-stats.py`), 기능 지표 도구(`tools/feature-stats.py`), 정규식 규칙 검사 도구(`tools/rule-check.py`), Unity YAML 읽기 도구(`tools/unity-yaml.py`), 설계 게이트 전 `보는 페이지:` · 참고 칸을 확인하는 첫 강제 hook입니다. 개발 흐름 스킬(`/fix`, `/feature` 등)·컴파일 hook·분석기는 아직 없습니다 (`CAPABILITIES.md`의 ⏳ 항목).
 
 ## 설치
 
@@ -52,7 +52,7 @@ init은 이 게임이 닮고 싶은 게임 1~3개(`references.games`)를 한 번
 
 | 키 | 값 | 뜻 |
 |---|---|---|
-| `pipeline` | `1.4.0` | 이 프로젝트가 맞춘 플러그인 버전. 설치본과 다르면 세션 시작 시 경고 |
+| `pipeline` | `1.5.0` | 이 프로젝트가 맞춘 플러그인 버전. 설치본과 다르면 세션 시작 시 경고 |
 | `mode` | `learn` / `build` | 게임플레이 코드를 누가 쓰는가의 기본값 |
 | `engine` | `unity` | `rules/<engine>-style.md`, `rules/<engine>-assets.md`를 주입 |
 | `commit` | `never` / `on-request` / `steps` | 커밋 권한. `steps`는 설계 승인 뒤 기능 브랜치를 만들고 구현 단계마다 커밋 (아래 "단계 커밋") |
@@ -105,6 +105,8 @@ Claude Code 안(터미널 CLI의 입력창)에서는 아래 두 줄로도 됩니
 
 기능 완료 조건은 파일이 있는가가 아니라 **리뷰를 했는가**입니다: reviewer를 돌렸고 🔴 0이며 feature.md 머리 칸이 채워졌을 때만 완료 (W-013).
 
+**상태 (1.5.0)** — `상태:` 칸은 `설계 전` → `승인` → `구현 중` → `검증 대기`(시연 등 사용자 확인만 남음) → `완료`, 옆길로 `검증 실패` · `환경 대기`(에디터 꺼짐 등) · `사용자 결정 대기`. `완료`가 아니면 "끝났다"고 말하지 않습니다. work.md 완료 조건 표의 `결과` 칸은 `통과` / `실패` / `미실행: <이유>` 셋 중 하나이고 `근거` 칸이 붙습니다. 엔진 밖 빌드 통과를 엔진 컴파일 통과로 치는 것처럼 **통과로 치지 않는 것** 목록이 표 아래에 있습니다.
+
 ### 참고 — 감각과 구현
 
 설계안을 만들기 전에 work.md `## 참고`를 채웁니다. **감각**은 다른 게임에서 어떻게 보이고 느껴지나, **구현**은 이걸 보통 어떻게 만드나(내 참고 프로젝트 → 엔진 공식 문서 · 샘플 → 공개 코드 순서). 참고 대상은 고정 목록이 아닙니다: 이번에 사용자가 말한 것 → 프로젝트 `references` → 이 기능에 맞춰 AI가 고른 것. 출처(기억 · 검색 · 사용자 자료 · 프로젝트 경로)를 붙이고, 모르면 "모름"이라고 씁니다. 공개 코드는 방식만 가져오고, 웹 검색은 기능 하나에 6번 안쪽이 기본입니다. 요약 한 줄이 feature.md 두 칸에 들어가고, 비어 있으면 설계 게이트가 훅에서 막힙니다.
@@ -119,7 +121,23 @@ AI 코드가 마음에 안 들어 직접 고칠 때, AI가 바꾼 것과 내가 
 python tools/feature-stats.py [프로젝트 루트] [--limit N]
 ```
 
-feature.md 머리와 `## 지적` 표만 읽어 기능별 표(날짜 · 플러그인 · 모드 · 모델 · 토큰 · 🔴🟡🟢 · 사람 수정 커밋 수)와 규칙 ID별 표(횟수 · 마지막 기능)를 냅니다. 옛 형식 폴더는 "옛 형식 N개"로만 셉니다. 읽기 전용이고 세션에 주입되지 않습니다.
+feature.md 머리와 `## 지적` 표만 읽어 상태 분포 한 줄, 기능별 표(상태 · 날짜 · 플러그인 · 모드 · 모델 · 토큰 · 🔴🟡🟢 · 사람 수정 커밋 수 — 단계 `[step N]` · 기록 `[record]` 커밋은 빼고 셈)와 규칙 ID별 표(횟수 · 마지막 기능)를 냅니다. 옛 형식 폴더는 "옛 형식 N개"로만 셉니다. 읽기 전용이고 세션에 주입되지 않습니다.
+
+## 규칙 검사 (정규식, 1.5.0)
+
+정규식 한 줄로 판정되는 규칙은 reviewer(LLM)보다 먼저 싼 도구가 봅니다. reviewer는 이 출력에 나온 규칙 ID를 다시 대조하지 않습니다.
+
+```
+python tools/rule-check.py [프로젝트 루트] [--rules <파일>] [--files <경로…>] [--limit N]
+```
+
+규칙은 프로젝트 `.claude/rule-checks.json`(JSON 목록, 템플릿 `templates/rule-checks.json`은 빈 목록)에 적습니다. 항목 하나:
+
+```json
+{ "id": "C-015", "pattern": "\\bDebug\\.Log\\s*\\(", "paths": ["Assets/Code/**/*.cs"], "exclude": ["Assets/Code/**/Debugs/**"], "skip_comments": true, "message": "디버깅 로그를 남기지 않는다" }
+```
+
+`id`는 기존 규칙 ID만 (없는 ID면 도구 오류, 종료 코드 2). 심각도는 규칙 파일의 값을 읽어 MUST = 오류(종료 코드 1), 나머지 = 경고(0). 출력은 `ID  파일:줄  메시지` 한 줄씩, 넘치면 앞 20줄 + 전체 개수, 끝에 항상 "검사 통과는 이 패턴들만 확인한 것 — 규칙 전체 준수가 아님". 규칙 파일이 없거나 빈 목록이면 오류 없이 끝납니다. 읽기 전용이고 세션에 주입되지 않습니다. 기본 규칙 묶음은 넣지 않았습니다 — 리뷰 지적이 쌓여 "패턴으로 잡히는 규칙"이 보이면 그때 프로젝트에 넣습니다.
 
 ## 세션 진단 (느림 · 토큰)
 
@@ -165,11 +183,11 @@ python tools/unity-yaml.py refs <GUID | 에셋 경로>                    # GUID
 | `rules/` | 1층 규칙. 작업(W) · 버그 패턴(B) · 코드(C) · 에셋(A) · 커밋(G) |
 | `agents/` | 독립 리뷰 에이전트 `reviewer` (작성 대화 없이 diff · feature.md · 규칙만 봄, work.md는 읽지 않음) |
 | `skills/` | 명령. `init`(처음 적용), `update`(버전 올리기·값 변경), `ingest`(외부 자료 대조 보고서, 홈 폴더에만 저장) |
-| `templates/` | 기능 기록(feature · work), learn 모드 과제지(assignment), 기본값 표, `pipeline.json`, 새 프로젝트용 CLAUDE.md 뼈대, Unity 폴더 구조 제안 · 문서 주인 · 도메인 규칙 파일 자리(unity-layout), UI Toolkit 규칙(ui-toolkit), 설명 스킬에 넘기는 주제(explain-topic), 규정 체크리스트 |
-| `guides/` | 디버깅 절차(순서가 꼬이는 버그는 순서도부터), 형식 검증 정책(FORMAL_VERIFY), Unity CLI 콘솔 확인(unity-cli), Rider에서 단계 커밋 보고 고치기(review-in-ide) |
-| `tools/` | 세션 진단 `session-stats.py`, 기능 지표 `feature-stats.py`, Unity YAML 읽기 `unity-yaml.py` |
+| `templates/` | 기능 기록(feature · work), learn 모드 과제지(assignment), 기본값 표, `pipeline.json`, 새 프로젝트용 CLAUDE.md 뼈대(작업 → 먼저 읽을 문서 표), 규칙 검사 설정(rule-checks, 빈 목록), Unity 폴더 구조 제안 · 문서 주인 · 도메인 규칙 파일 자리(unity-layout), UI Toolkit 규칙(ui-toolkit), 설명 스킬에 넘기는 주제(explain-topic), 규정 체크리스트 |
+| `guides/` | 디버깅 절차(순서가 꼬이는 버그는 순서도부터, 실패했을 때 — 원인 분류 · 다시 시도 상한 · 통과시키려고 하지 않는 것), 형식 검증 정책(FORMAL_VERIFY), Unity CLI 콘솔 확인 · 에디터가 응답하지 않을 때(unity-cli), Rider에서 단계 커밋 보고 고치기(review-in-ide) |
+| `tools/` | 세션 진단 `session-stats.py`, 기능 지표 `feature-stats.py`, 정규식 규칙 검사 `rule-check.py`, Unity YAML 읽기 `unity-yaml.py` |
 | `metrics/` | 기준선 CSV 형식 |
-| `tests/` | hook · 도구 테스트 (`fixtures/`에 예제 세션 · Unity YAML) |
+| `tests/` | hook · 도구 테스트 (`fixtures/`에 예제 세션 · Unity YAML · 기능 기록 · 규칙 검사 프로젝트) |
 | `CAPABILITIES.md` | 파이프라인이 가진 기능 목록 (P-ID). `/ingest`의 대조 기준 |
 | `CHANGELOG.md` | 버전별 변경 내역 |
 

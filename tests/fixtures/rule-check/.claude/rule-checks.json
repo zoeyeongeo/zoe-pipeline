@@ -1,0 +1,16 @@
+[
+  {
+    "id": "C-015",
+    "pattern": "\\bDebug\\.Log\\s*\\(",
+    "paths": ["Assets/Code/**/*.cs"],
+    "exclude": ["Assets/Code/Debugs/**"],
+    "skip_comments": true,
+    "message": "디버깅 로그를 남기지 않는다"
+  },
+  {
+    "id": "C-003",
+    "pattern": "\\bclass Second\\w*",
+    "paths": "Assets/Code/**/*.cs",
+    "message": "유니티 클래스는 파일당 하나"
+  }
+]

@@ -52,6 +52,10 @@ argument-hint: "[learn|build] [never|on-request|steps]"
 
 5-1. **`.gitignore` 제안** — 기능 작업 메모(`Docs/features/<기능>/work.md`)는 커밋하지 않는 파일이다. 프로젝트 `.gitignore`에 `Docs/features/*/work.md` 줄이 없으면 그 한 줄을 넣자고 **제안만** 한다 (파일은 고치지 않는다)
 
+5-2. **규칙 검사 · 줄 끝 제안** — 둘 다 **제안만** 한다 (파일은 만들거나 고치지 않는다)
+   - `.claude/rule-checks.json`이 없으면: 이 스킬의 기본 디렉터리에서 `../../templates/rule-checks.json`(빈 목록)을 그 자리로 복사하자고 제안한다. 정규식으로 잡히는 규칙을 reviewer보다 먼저 보는 `tools/rule-check.py`의 설정이고, 비어 있으면 아무것도 검사하지 않는다 (형식은 README · `--help`)
+   - 프로젝트 루트에 `.gitattributes`가 없으면: 줄 끝을 고정하는 한 줄(예: 코드 파일의 줄 끝 지정)을 넣자고 제안한다. 문법 · 동작은 git 공식 문서(gitattributes의 `text` · `eol`)로 확인한 뒤 쓰고, 지금 파일들의 줄 끝과 맞는 값으로 고른다 (편집 도구가 줄 끝을 바꿔 diff가 파일 전체로 잡히는 것을 막는다)
+
 6. **보고** — 짧게:
    - 만든(또는 바꾼) 파일 경로와 값
    - "규칙은 세션 시작 시 주입됩니다. `/clear`를 실행하거나 새 세션을 여세요."

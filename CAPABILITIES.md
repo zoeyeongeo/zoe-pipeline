@@ -34,10 +34,12 @@
 | P-023 | 4 | 범위 이탈 검사 | hooks/ | ⏳ 2단계 (지금은 W-006 문서) | intake 2026-11-18 |
 | P-030 | — | 지표: 기준선 CSV 형식 | metrics/ | 📝 | 설계 8-11 |
 | P-031 | — | 외부 자료 반영 보고서 `/zoe-pipeline:ingest` (비공개 — 실행한 사람의 홈 폴더 `~/.claude/zoe-pipeline/intake/`에만 저장, git 저장소 안이면 저장 안 함, 반영은 사람이) | skills/ingest | ✅ | 설계 8-12, 사용자 요청 1.0.0 (다른 사람도 쓰되 자료는 본인만) |
-| P-032 | — | 디버깅 절차 (순서가 꼬이는 버그는 순서도부터 → 겹치면 형식 검증) | guides/debugging.md | 📝 | 기존 두 프로젝트, 1.3.0 intake 2026-12-05-school-ai-usage.md (학교 사례) |
+| P-032 | — | 디버깅 절차 (순서가 꼬이는 버그는 순서도부터 → 겹치면 형식 검증), 실패했을 때(원인 분류 · "원래 있던 문제"의 근거 · 다시 시도 상한 · 진행 중 작업 중복 시작 금지 · 통과시키려고 하지 않는 것), 한글 깨짐 | guides/debugging.md | 📝 | 기존 두 프로젝트, 1.3.0 intake 2026-12-05-school-ai-usage.md (학교 사례), 1.5.0 |
 | P-039 | 3 | 참고 칸: 설계안 전에 감각(다른 게임) · 구현(내 참고 프로젝트 → 공식 문서 · 샘플 → 공개 코드) 참고, 출처 표시 · 모름 · 라이선스 · 공식 문서 우선 · 검색 6번 안쪽, 우선순위는 사용자가 말한 것 → 프로젝트 references → AI가 고른 것 | templates/work.md `## 참고`, templates/feature.md 두 칸, hooks/design-gate | ✅ | 1.4.0 (사용자: 다른 게임 · 공식 문서 참고를 항상 사용자가 먼저 말함) |
-| P-040 | 2 | 단계 커밋 `commit: steps`: 승인 뒤 기능 브랜치, 구현 단계마다 그 단계 파일만 커밋, 사용자 수정은 덮지 않고 커밋 안 함, 합치기 · push는 사용자 | rules/commit.md G-003 · `commit: steps` 절, hooks/session-start, guides/review-in-ide.md | 📝 | 1.4.0 (사용자: AI 코드를 직접 고칠 때 무엇이 바뀌었는지 · IDE를 못 씀) |
-| P-041 | — | 기능 지표 읽기 도구 (읽기 전용): 기능별(날짜 · 플러그인 · 모드 · 모델 · 토큰 · 🔴🟡🟢 · 사람 수정 커밋 수) · 규칙 ID별 표, 옛 형식 개수 | tools/feature-stats.py | ✅ | 1.4.0 (지표 칸을 읽는 쪽을 같이) |
+| P-040 | 2 | 단계 커밋 `commit: steps`: 승인 뒤 기능 브랜치, 구현 단계마다 그 단계 파일만 커밋, 사용자 수정은 덮지 않고 커밋 안 함, 합치기 · push는 사용자. 1.5.0: 기록 커밋 `[record]` 형식, 커밋 전 줄 끝 확인(`.gitattributes`는 init 제안), git 무시 파일은 `무시됨` | rules/commit.md G-003 · `commit: steps` 절, hooks/session-start, guides/review-in-ide.md | 📝 | 1.4.0 (사용자: AI 코드를 직접 고칠 때 무엇이 바뀌었는지 · IDE를 못 씀) |
+| P-041 | — | 기능 지표 읽기 도구 (읽기 전용): 상태 분포 한 줄, 기능별(상태 · 날짜 · 플러그인 · 모드 · 모델 · 토큰 · 🔴🟡🟢 · 사람 수정 커밋 수 — 단계 · 기록 커밋 제외) · 규칙 ID별 표, 옛 형식 개수 | tools/feature-stats.py | ✅ | 1.4.0 (지표 칸을 읽는 쪽을 같이), 1.5.0 (상태 열, `[record]` · 기록 파일만 바꾼 커밋 제외) |
+| P-042 | 4 | 정규식 규칙 검사 도구 (읽기 전용): 프로젝트 `.claude/rule-checks.json`(기존 규칙 ID · 정규식 · 경로 glob · 제외 · 주석 건너뛰기)으로 한 줄 패턴을 reviewer보다 먼저 본다. 심각도는 규칙 파일 값(MUST = 오류 · 종료 코드 1), 없는 ID는 도구 오류, 앞 20줄 + 전체 개수, 끝줄 "이 패턴들만 확인한 것". reviewer는 그 규칙 ID를 다시 대조하지 않음. 템플릿은 빈 목록, init은 복사 제안만 | tools/rule-check.py, templates/rule-checks.json, agents/reviewer.md, W-013 강제 칸 | ✅ | 1.5.0 (LLM 리뷰보다 싼 기계 검사 먼저) |
+| P-043 | 4 | 검증 어휘: feature.md `상태:` 여덟 값(설계 전 · 승인 · 구현 중 · 검증 대기 · 완료 + 검증 실패 · 환경 대기 · 사용자 결정 대기), work.md 완료 조건 `결과`(통과 / 실패 / 미실행: 이유) · `근거` 칸 · "이번에 하지 않는 것" · "통과로 치지 않는 것", 실패 원인 분류 · 다시 시도 상한(처음 + 2) · 통과시키려고 하지 않는 것, 에디터 응답 없음 원인 표 | templates/feature.md, templates/work.md, guides/debugging.md, guides/unity-cli.md, tools/feature-stats.py(상태 열 · 분포) | 📝 | 1.5.0 (RPG 실사용 2026-12-14: 시연 대기를 적을 값이 없음, 엔진 밖 빌드를 어디에 적을지 없음) |
 | P-037 | — | Unity YAML 읽기 도구 (읽기 전용): 클립 이벤트 · 프리팹/씬 계층 · 컴포넌트 필드 · Variant 덮어쓴 값 · GUID 참조, 짧은 표 + "N개 더" | tools/unity-yaml.py, `unity-assets.md` 안내 줄 | ✅ | intake 2026-12-05-school-ai-usage.md (학교 사례) 제안 H (클립 YAML을 통째로 읽던 가드 타이밍 신호) |
 | P-038 | — | 도메인 규칙 파일 템플릿: UI Toolkit (목업 → UXML, 토큰 2단계, 역할 분리, 고정 레이아웃 + 극단 상태 검증), 문서 주인 표시 (사람 검토 / AI 관리) | templates/ui-toolkit.md, templates/unity-layout.md, feature · work 템플릿 머리 | 📝 | intake 2026-12-05-school-ai-usage.md (학교 사례) 제안 D · I |
 | P-033 | — | 형식 검증 정책 (언제 쓰고 언제 안 쓰나, 기존 확인 우선) | guides/FORMAL_VERIFY.md | 📝 | 기존 두 프로젝트, intake 2026-11-24 |
@@ -45,6 +47,7 @@
 ## 예정 강제 — 규칙별
 
 rules/의 `강제` 칸에는 지금 동작하는 방식만 적는다. 구축 단계에서 붙일 강제는 여기서 관리한다 (0.6.2에 rules에서 옮김). W-001은 지금 흐름을 그대로 두어 rules에 남아 있다.
+2단계 기계 검사 순서: `.editorconfig`(편집기 서식) → rule-check(정규식 한 줄, P-042) → Roslyn 분석기(P-022). 앞에서 잡히는 것은 뒤로 넘기지 않는다.
 
 | 규칙 | 예정 강제 | P-ID |
 |---|---|---|
@@ -56,8 +59,8 @@ rules/의 `강제` 칸에는 지금 동작하는 방식만 적는다. 구축 단
 | W-012 | /feature Verify | P-015 ⏳ 3단계 |
 | W-013 | /feature Retro (지표 읽기는 tools/feature-stats.py ✅) | P-015 ⏳ 3단계 |
 | A-003 | 범위 검사 | P-023 ⏳ 2단계 |
-| C-001 | .editorconfig | ⏳ 2단계 |
-| C-002 | .editorconfig, Analyzer | P-022 ⏳ 2단계 |
+| C-001 | .editorconfig → rule-check(프로젝트가 패턴을 넣으면) | ⏳ 2단계 (rule-check P-042 ✅) |
+| C-002 | .editorconfig → rule-check(줄 끝 공백 · 140자 같은 한 줄 패턴) → Analyzer | P-042 ✅ · P-022 ⏳ 2단계 |
 | C-003 | Analyzer ZOE003 | P-022 ⏳ 2단계 |
 | C-006 · C-007 · C-009 · C-010 · C-016 · C-018 | Analyzer | P-022 ⏳ 2단계 |
 | C-008 | Analyzer (두 문장 이상) | P-022 ⏳ 2단계 |

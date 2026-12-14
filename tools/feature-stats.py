@@ -6,10 +6,14 @@
   프로젝트 루트: 없으면 현재 폴더. --limit: 표 하나의 최대 줄 수, 기본 30 (넘으면 "N개 더")
 
 출력:
-  기능별 — 기능 · 날짜(승인 줄) · 플러그인 · 모드 · 모델 · 토큰(메인 / 리뷰) · 🔴🟡🟢 · 사람 수정 커밋 수
+  상태 분포 한 줄 — `상태:` 칸 값별 개수 (완료가 아닌 기능이 보이게)
+  기능별 — 기능 · 상태 · 날짜(승인 줄) · 플러그인 · 모드 · 모델 · 토큰(메인 / 리뷰) · 🔴🟡🟢 · 사람 수정 커밋 수
   규칙 ID별 — ID · 횟수 · 마지막 기능 (UNMAPPED 포함)
-사람 수정 커밋 수: `브랜치:` 칸의 브랜치에서 가장 오래된 `[step N]` 커밋 이후, 단계 커밋 형식
-(`<type>(<기능>): [step N] …`)이 아닌 커밋 수. git은 읽기 명령(log)만 쓴다. 브랜치가 없으면 "-".
+사람 수정 커밋 수: `브랜치:` 칸의 브랜치에서 (브랜치 끝 ~ 가장 오래된 `[step N]` 커밋) 범위의 커밋 중
+AI 커밋이 아닌 것의 수. AI 커밋으로 빼는 것:
+  단계 커밋 `<type>(<기능>): [step N] …` · 기록 커밋 `docs(<기능>): [record] …`
+  `[record]` 전 형식의 기록 커밋 — 바뀐 파일이 전부 `Docs/features/<기능>/` 아래이거나 `.md` 파일
+합친 뒤 원래 브랜치에 생긴 커밋은 세지 않는다. git은 읽기 명령(log)만 쓴다. 브랜치가 없으면 "-".
 옛 형식(feature.md 없이 spec.md · design.md · review.md만 있는 폴더)은 읽지 않고 "옛 형식 N개"로만 센다.
 
 편집 기능은 없다. 파일은 읽기만 한다.
@@ -82,25 +86,36 @@ def review_counts(head, findings):
     return {name: sum(1 for s, _ in findings if s == name) for name in SEV.values()}
 
 
+def is_record(feature, files):
+    """[record] 전 형식의 기록 커밋: 바뀐 파일이 전부 기능 기록 폴더 아래이거나 .md."""
+    prefix = "Docs/features/" + feature + "/"
+    return bool(files) and all(f.startswith(prefix) or f.lower().endswith(".md") for f in files)
+
+
 def human_commits(root, feature, branch):
-    """단계 커밋 형식이 아닌 커밋 수 (가장 오래된 단계 커밋 이후). 셀 수 없으면 "-"."""
+    """AI 커밋(단계 · 기록)이 아닌 커밋 수 (가장 오래된 단계 커밋 이후). 셀 수 없으면 "-"."""
     if empty(branch) or branch.strip().startswith("해당 없음"):
         return "-"
     branch = branch.strip().strip("`")
     try:
-        r = subprocess.run(["git", "-C", root, "log", "--first-parent", "--format=%s", branch, "--"],
+        r = subprocess.run(["git", "-C", root, "log", "--first-parent", "--format=%x1e%s", "--name-only", branch, "--"],
                            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
     except (OSError, subprocess.SubprocessError):
         return "-"
     if r.returncode != 0:
         return "-"
     step = re.compile(r"^[a-z]+\(" + re.escape(feature) + r"\): \[step \d+\]")
-    subjects = r.stdout.split("\n")
-    idx = [i for i, s in enumerate(subjects) if step.match(s)]
+    record = re.compile(r"^docs\(" + re.escape(feature) + r"\): \[record\]")
+    commits = []
+    for chunk in r.stdout.split("\x1e")[1:]:
+        lines = [l.strip() for l in chunk.split("\n")]
+        commits.append((lines[0], [l for l in lines[1:] if l]))
+    idx = [i for i, (s, _) in enumerate(commits) if step.match(s)]
     if not idx:
         return "-"
-    newer = subjects[: max(idx) + 1]
-    return str(sum(1 for s in newer if s and not step.match(s)))
+    newer = commits[: max(idx) + 1]
+    ai = lambda s, files: step.match(s) or record.match(s) or is_record(feature, files)
+    return str(sum(1 for s, files in newer if not ai(s, files)))
 
 
 def table(header, rows, limit):
@@ -146,14 +161,19 @@ def main(argv):
     for name, head, findings, date in feats:
         c = review_counts(head, findings)
         val = lambda k: "-" if empty(head.get(k)) else head[k]
-        rows.append([name, date or "-", val("플러그인"), val("모드"), val("모델"), val("토큰"),
+        rows.append([name, val("상태"), date or "-", val("플러그인"), val("모드"), val("모델"), val("토큰"),
                      c["red"], c["yellow"], c["green"], human_commits(root, name, head.get("브랜치", ""))])
         for _, rid in findings:
             n, _last = ids.get(rid, (0, ""))
             ids[rid] = (n + 1, name)
 
-    out = [f"# 기능 지표 — feature.md {len(feats)}개 · 옛 형식 {old}개", "", "## 기능별"]
-    out += table(["기능", "날짜", "플러그인", "모드", "모델", "토큰(메인 / 리뷰)", "🔴", "🟡", "🟢", "사람 수정 커밋"], rows, limit)
+    states = {}
+    for r in rows:
+        states[r[1]] = states.get(r[1], 0) + 1
+    order = ["완료", "검증 대기", "구현 중", "승인", "설계 전", "검증 실패", "환경 대기", "사용자 결정 대기"]
+    dist = " · ".join(f"{k} {states[k]}" for k in sorted(states, key=lambda k: (order.index(k) if k in order else len(order), k)))
+    out = [f"# 기능 지표 — feature.md {len(feats)}개 · 옛 형식 {old}개", "", f"상태: {dist or '없음'}", "", "## 기능별"]
+    out += table(["기능", "상태", "날짜", "플러그인", "모드", "모델", "토큰(메인 / 리뷰)", "🔴", "🟡", "🟢", "사람 수정 커밋"], rows, limit)
     id_rows = sorted(([k, n, last] for k, (n, last) in ids.items()), key=lambda r: (-r[1], r[0]))
     out += ["", "## 규칙 ID별"]
     out += table(["ID", "횟수", "마지막 기능"], id_rows, limit)

@@ -441,17 +441,103 @@ grep -qF 'Docs/features/*/feature.md' "$ROOT/hooks/design-gate" && grep -qF 'Doc
 # feature-stats
 FS="$ROOT/tools/feature-stats.py"; FF="$ROOT/tests/fixtures/features"
 o="$(python3 "$FS" "$FF")"
-[[ $o == *"feature.md 2개 · 옛 형식 1개"* && $o == *"| parry-window | 2026-12-11 | 1.4.0 | build | 작성 claude-opus-5-5 / 리뷰 claude-opus-5-5 | 메인 1.2M / 리뷰 210k | 0 | 2 | 1 | - |"* && $o == *"| save-slot | 2026-12-12 | 1.4.0 | learn |"*"| 1 | 0 | 0 | - |"* ]]; check "feature-stats: 기능별 표 · 옛 형식 개수" $?
+[[ $o == *"feature.md 3개 · 옛 형식 1개"* && $o == *"| parry-window | 완료 | 2026-12-11 | 1.4.0 | build | 작성 claude-opus-5-5 / 리뷰 claude-opus-5-5 | 메인 1.2M / 리뷰 210k | 0 | 2 | 1 | - |"* && $o == *"| save-slot | 완료 | 2026-12-12 | 1.4.0 | learn |"*"| 1 | 0 | 0 | - |"* ]]; check "feature-stats: 기능별 표 · 옛 형식 개수" $?
 [[ $o == *"| C-016 | 2 | save-slot |"* && $o == *"| C-008 | 1 | parry-window |"* && $o == *"| UNMAPPED | 1 | parry-window |"* ]]; check "feature-stats: 규칙 ID별 표 (UNMAPPED · yap 꼬리표)" $?
-o="$(python3 "$FS" "$FF" --limit 1)"; [[ $o == *"… 1개 더"* && $o == *"… 2개 더"* ]]; check "feature-stats: --limit 넘으면 N개 더" $?
+o="$(python3 "$FS" "$FF" --limit 1)"; [ "$(grep -c '… 2개 더' <<< "$o")" -eq 2 ]; check "feature-stats: --limit 넘으면 N개 더" $?
 ! grep -qE "open\([^)]*['\"][wa]|\.write\(|os\.(remove|rename|replace|unlink|makedirs|mkdir)|shutil|\"(commit|add|push|checkout|reset|merge)\"" "$FS"; check "feature-stats: 파일 쓰기 · git 쓰기 명령 없음" $?
 GR="$TMP/gitfx"; cp -r "$FF" "$GR"
 ( cd "$GR" && git init -q && git config user.name t && git config user.email t@t && git add -A && git commit -qm "chore: Init" \
   && git checkout -qb feature/parry-window && echo 1 > a.txt && git add a.txt && git commit -qm "feat(parry-window): [step 1] Add timer" \
   && echo 2 >> a.txt && git commit -qam "feat(parry-window): [step 2] Add window" \
-  && echo 3 >> a.txt && git commit -qam "fix: Tweak window length" && git checkout -q - ) >/dev/null 2>&1
-o="$(python3 "$FS" "$GR")"; [[ $o == *"| parry-window |"*"| 0 | 2 | 1 | 1 |"* ]] || echo "$o" | grep parry; [[ $o == *"| parry-window |"*"| 0 | 2 | 1 | 1 |"* ]]; check "feature-stats: 사람 수정 커밋 수 (단계 2 + 사람 1 → 1)" $?
+  && echo 3 >> a.txt && git commit -qam "fix: Tweak window length" \
+  && echo r >> Docs/features/parry-window/feature.md && git commit -qam "docs(parry-window): [record] Record review" \
+  && echo o >> Docs/features/parry-window/feature.md && echo o >> NOTES.md && git add NOTES.md && git commit -qam "docs(parry-window): Record demo pass" \
+  && git checkout -q - ) >/dev/null 2>&1
+o="$(python3 "$FS" "$GR")"; [[ $o == *"| parry-window |"*"| 0 | 2 | 1 | 1 |"* ]] || echo "$o" | grep parry; [[ $o == *"| parry-window |"*"| 0 | 2 | 1 | 1 |"* ]]; check "feature-stats: 사람 수정 커밋 수 (단계 2 + 사람 1 + [record] 1 + 옛 기록 커밋 1 → 1)" $?
 grep -qF 'feature-stats.py' "$ROOT/README.md" && awk '/^### W-013 /,/^- 출처/' "$R/common.md" | grep '^- 강제:' | grep -qF 'feature-stats.py' && [[ $(cat "$TMP/allctx") != *"feature-stats"* ]]; check "feature-stats: README · W-013 강제 칸에 이름, 주입 안 됨" $?
+
+# 15. 1.5.0 검증 어휘 · 규칙 검사 도구 · 실패 처리
+# 1장 상태 어휘 · 검증 판정
+st_ok=0
+for v in "설계 전" "승인" "구현 중" "검증 대기" "완료" "검증 실패" "환경 대기" "사용자 결정 대기"; do
+  awk '/^<!--/,/^-->/' "$FT" | grep '^- 상태:\|^  - ' | grep -qF "$v" || { echo "  상태 값 없음: $v"; st_ok=1; }
+done
+[ "$st_ok" -eq 0 ]; check "feature.md: 상태 값 여덟 개가 머리 주석에" $?
+grep -qF '`완료`가 아닌 상태를 대화 · 보고에서 "끝났다"고 말하지 않는다' "$FT" && grep -qF '`상태 값 + 원인 분류 한 줄`' "$FT"; check "feature.md: 완료 아니면 끝났다고 말하지 않음 · 멈출 때 보고 형식" $?
+awk '/^## 완료 조건/,/^## 파이프라인 메모/' "$WT" > "$TMP/done"
+grep -q '^| R-ID | 방법 | 기준 | 결과 | 근거 |$' "$TMP/done" && grep -qF '`통과` / `실패` / `미실행: <이유>`' "$TMP/done" && grep -q '^이번에 하지 않는 것: ' "$TMP/done"; check "work.md 완료 조건: 결과 세 값 · 근거 칸 · 이번에 하지 않는 것" $?
+[ "$(awk '/통과로 치지 않는 것/,/서로 대신함\)$/' "$TMP/done" | grep -c '^ - ')" -eq 6 ] && grep -qF '`미실행: 에디터 꺼짐 (대신 <명령> 오류 0)`' "$TMP/done"; check "work.md 완료 조건: 통과로 치지 않는 것 여섯 줄 (엔진 밖 빌드 포함)" $?
+grep -qF '체크 줄 셋은 아래 표와 같은 값으로' "$TMP/done" && grep -qF '`미실행: 사용자 확인 대기`' "$TMP/done"; check "work.md 완료 조건: 체크 줄은 표와 같은 값 · 시연 행은 AI가 통과로 안 채움" $?
+o="$(python3 "$FS" "$FF")"
+[[ $o == *"상태: 완료 2 · 검증 대기 1"* && $o == *"| 기능 | 상태 | 날짜 |"* && $o == *"| dash-step | 검증 대기 | 2026-12-13 |"* ]]; check "feature-stats: 상태 열 · 상태 분포 한 줄" $?
+rm -rf "$GF/Docs/features/old"  # 위 옛 design.md 경우를 치워 진행 중 기능을 하나로
+for v in "구현 중" "검증 대기" "환경 대기"; do
+  fgate "$(feat_with "" "" "" | sed "s/^상태: .*/상태: $v/")"; [ $? -eq 2 ]; check "design-gate: 상태 \"$v\" + 승인 전 + 빈 칸 → 1.4.0과 같이 막힘" $?
+  fgate "$(feat_with "" "" "" | sed "s/^상태: .*/상태: $v/; s/- \[ \] 승인/- [x] 승인/")"; check "design-gate: 상태 \"$v\" + 승인됨 → 1.4.0과 같이 통과" $?
+done
+! grep -q '상태:' "$ROOT/hooks/design-gate"; check "design-gate: 상태 칸은 읽지 않음 (승인 체크 줄 기준 그대로)" $?
+# 2장 rule-check
+RC="$ROOT/tools/rule-check.py"; RF="$ROOT/tests/fixtures/rule-check"
+o="$(python3 "$RC" "$RF")"; e=$?
+[ $e -eq 1 ] && [[ $o == *"C-003  Assets/Code/Enemy.cs:6  유니티 클래스는 파일당 하나"* && $o == *"C-015  Assets/Code/Enemy.cs:3  "* && $o == *"C-015  Assets/Code/Player.cs:8  디버깅 로그를 남기지 않는다"* && $o == *"전체 3개 — 오류 1 · 경고 2"* ]]; check "rule-check: MUST = 오류(종료 1) · SHOULD = 경고, ID  파일:줄  메시지" $?
+[[ $o != *"DebugPanel"* ]]; check "rule-check: exclude 경로 제외" $?
+[[ $o != *"Player.cs:5"* && $o != *"Player.cs:6"* && $o != *"Player.cs:7"* ]]; check "rule-check: skip_comments — 줄 주석 · 블록 주석 건너뜀" $?
+[ "$(printf '%s\n' "$o" | tail -1)" = "검사 통과는 이 패턴들만 확인한 것 — 규칙 전체 준수가 아님" ]; check "rule-check: 끝에 항상 한 줄" $?
+o="$(python3 "$RC" "$RF" --files Assets/Code/Player.cs)"; e=$?
+[ $e -eq 0 ] && [[ $o == *"Player.cs:8"* && $o != *"Enemy.cs"* ]]; check "rule-check: --files · 경고만이면 종료 0" $?
+RT="$TMP/rc"; mkdir -p "$RT/.claude" "$RT/src"
+printf '[{"id":"C-015","pattern":"LOG\\\\(","paths":"src/*.cs","message":"m"}]' > "$RT/.claude/rule-checks.json"
+for i in $(seq 1 25); do echo "LOG($i);"; done > "$RT/src/a.cs"
+o="$(python3 "$RC" "$RT")"; e=$?
+[ $e -eq 0 ] && [ "$(printf '%s\n' "$o" | grep -c '^C-015  ')" -eq 20 ] && [[ $o == *"전체 25개 — 오류 0 · 경고 25 (앞 20줄만)"* ]]; check "rule-check: 20줄 자르기 + 전체 개수" $?
+printf 'ok();\n' > "$RT/src/a.cs"; o="$(python3 "$RC" "$RT")"; e=$?
+[ $e -eq 0 ] && [ "$o" = "검사 통과는 이 패턴들만 확인한 것 — 규칙 전체 준수가 아님" ]; check "rule-check: 통과면 지적 출력 없이 마지막 한 줄만" $?
+printf '[]' > "$RT/.claude/rule-checks.json"; o="$(python3 "$RC" "$RT")"; e=$?
+[ $e -eq 0 ] && [ "$o" = "검사 통과는 이 패턴들만 확인한 것 — 규칙 전체 준수가 아님" ]; check "rule-check: 빈 목록 → 오류 없이 끝" $?
+rm "$RT/.claude/rule-checks.json"; o="$(python3 "$RC" "$RT")"; e=$?
+[ $e -eq 0 ] && [[ $o == *"규칙 정의 파일 없음"* ]]; check "rule-check: 규칙 정의 파일 없음 → 오류 없이 끝" $?
+printf '[{"id":"Z-999","pattern":"x","paths":"src/*.cs"}]' > "$RT/.claude/rule-checks.json"; o="$(python3 "$RC" "$RT")"; e=$?
+[ $e -eq 2 ] && [[ $o == *"규칙 파일에 없는 ID: Z-999"* ]]; check "rule-check: 규칙 파일에 없는 ID → 도구 오류(종료 2)" $?
+! grep -qE "open\([^)]*['\"][wax]|\.write\(|os\.(remove|rename|replace|unlink|makedirs|mkdir)|shutil|subprocess" "$RC"; check "rule-check: 파일 쓰기 · 외부 명령 없음" $?
+! grep -qE '^(import|from) ' "$RC" || ! grep -E '^(import|from) ' "$RC" | grep -qvE '^import (json|os|re|sys)$'; check "rule-check: 표준 라이브러리만 (json · os · re · sys)" $?
+[ "$(tr -d ' \n\r' < "$ROOT/templates/rule-checks.json")" = "[]" ]; check "templates/rule-checks.json: 빈 목록" $?
+o="$(python3 "$RC" --help)"; [[ $o == *'"id": "C-015"'* && $o == *"skip_comments"* && $o == *"MUST = 오류"* ]] && grep -qF '"skip_comments": true' "$ROOT/README.md"; check "rule-check: 형식 예시는 --help · README에" $?
+grep -qF '`.claude/rule-checks.json`이 없으면' "$IN" && grep -qF 'templates/rule-checks.json' "$IN" && grep -qF '`.gitattributes`가 없으면' "$IN" && grep -q '^5-2\. .*\*\*제안만\*\*' "$IN"; check "init: rule-checks.json 복사 · .gitattributes 한 줄 제안만" $?
+grep -qF '그 출력에 나온 규칙 ID는 다시 대조하지 않고' "$REV" && grep -qF '출력이 없으면(도구 미설정) 지금처럼' "$REV"; check "reviewer: rule-check 출력의 규칙 ID는 다시 대조 안 함 · 없으면 지금처럼" $?
+awk '/^### W-013 /,/^- 출처/' "$R/common.md" | grep '^- 강제:' | grep -qF 'tools/rule-check.py' && grep -qF '| 리뷰 전 | 프로젝트에 `.claude/rule-checks.json`이 있으면' "$R/commit.md"; check "리뷰 전 rule-check 안내는 W-013 강제 칸 · steps 흐름 절 (주입 안 되는 곳)" $?
+grep -qF '`.editorconfig`(편집기 서식) → rule-check(정규식 한 줄, P-042) → Roslyn 분석기(P-022)' "$ROOT/CAPABILITIES.md" && grep -q '^| P-042 | 4 | 정규식 규칙 검사 도구' "$ROOT/CAPABILITIES.md" && grep -q '^| C-001 | .editorconfig → rule-check' "$ROOT/CAPABILITIES.md" && grep -q '^| C-002 | .editorconfig → rule-check' "$ROOT/CAPABILITIES.md"; check "CAPABILITIES: 2단계 순서 · P-042 · C-001/C-002 칸" $?
+[[ $(cat "$TMP/allctx") != *"rule-check"* && $(cat "$TMP/allctx") != *"검증 대기"* ]]; check "rule-check · 상태 어휘는 주입 안 됨" $?
+# 3장 실패 처리
+DBG="$ROOT/guides/debugging.md"; awk '/^## 실패했을 때/,/^## 한글이/' "$DBG" > "$TMP/fail"
+grep -qF '이번 구현 / 원래 있던 문제 / 환경 / 요구사항 불명확 / 권한 · 범위 밖 / 아직 모름' "$TMP/fail" && grep -qF '**원인 분류 여섯**' "$TMP/fail"; check "debugging.md 실패했을 때: 원인 분류 여섯" $?
+grep -qF '변경 전 커밋에서 같은 증상이 재현됨' "$TMP/fail" && grep -qF '근거가 없으면 `아직 모름`' "$TMP/fail"; check "debugging.md: 원래 있던 문제의 근거" $?
+grep -qF '처음 + 2번까지' "$TMP/fail" && grep -qF '60초 규칙' "$TMP/fail"; check "debugging.md: 다시 시도 상한 처음 + 2 · Unity CLI 60초와 겹치면" $?
+grep -qF '**진행 중인 작업을 또 시작하지 않는다**' "$TMP/fail" && grep -qF '반영됐는지 확인하기 전에 다시 보내지 않는다' "$TMP/fail"; check "debugging.md: 진행 중 작업 중복 시작 금지 · 시간 초과 재전송 금지" $?
+grep -qF '**통과시키려고 하지 않는 것**' "$TMP/fail" && grep -qF '테스트 지우기 · 끄기, 검사 끄기, 오류 삼키기' "$TMP/fail" && grep -qF '되돌리기는 이번 변경만' "$TMP/fail" && grep -qF '`검증 실패`' "$TMP/fail" && grep -qF '`환경 대기`' "$TMP/fail"; check "debugging.md: 통과시키려고 하지 않는 것 · 상태 값과 연결" $?
+grep -q '^## 한글이 깨져 보일 때' "$DBG"; check "debugging.md: 한글 깨짐 안내 (0-3 이력 있음)" $?
+grep -qF '테스트 삭제 · 건너뛰기 속성 추가 · 검사 비활성화' "$REV" && grep -qF '빈 catch · 오류를 받아 버리기만 하는 코드' "$REV" && grep -qF '캐시 · 프로젝트 설정 파일 초기화' "$REV" && grep -qF '새 ID를 만들지 않는다' "$REV"; check "reviewer: 검사 끄기 세 항목 · UNMAPPED 그대로" $?
+# 4장 읽는 시점 · 기록 재확인
+grep -q '^문서 성격: 규칙$' "$UT" && grep -q '^읽는 시점: ' "$UT" && grep -qF '`문서 성격: <규칙 / 안내 / 기록>` · `읽는 시점:' "$LAY"; check "ui-toolkit.md · unity-layout.md: 문서 성격 · 읽는 시점 머리 두 줄" $?
+CT="$ROOT/templates/CLAUDE.md"
+grep -q '^## 작업 → 먼저 읽을 문서' "$CT" && grep -q '^| 작업 조건 | 꼭 읽음 | 참고 |$' "$CT" && grep -q '^| <UI 화면을 만들 때> | <[^>]*> | <[^>]*> |$' "$CT"; check "templates/CLAUDE.md: 작업 → 먼저 읽을 문서 표 (열 이름 · 자리 표시만)" $?
+grep -qF '안내 문서는 규칙을 새로 만들지 않는다' "$CT" && grep -qF '안내 문서(목차 · 색인처럼 찾아가기용)는 규칙을 새로 만들지 않는다' "$LAY"; check "안내 문서는 규칙을 새로 만들지 않음 한 줄" $?
+grep -qF '결정 절 · 옛 기록은 **그때 기준**이다. 지금 코드와 다르면 코드를 따르고' "$FT"; check "feature.md: 이어 하기에서 옛 기록은 그때 기준" $?
+# 5장 Unity 환경
+UC="$ROOT/guides/unity-cli.md"; awk '/^## 에디터가 응답하지 않을 때/,0' "$UC" > "$TMP/uc"
+[ "$(grep -cE '^\| (연결 안 됨|응답 느림|Safe Mode|멈춤)' "$TMP/uc")" -eq 4 ] && grep -q '^| 보이는 것 | 가능한 원인 | 먼저 할 것 |$' "$TMP/uc"; check "unity-cli.md: 원인 구분 표 네 행" $?
+grep -qF '**명령이 안 보인다 ≠ 설치 안 됨**' "$TMP/uc" && grep -qF '**연결됐다 ≠ 기능이 검증됐다**' "$TMP/uc" && grep -qF '다시 설치하거나 버전을 바꾸지 않는다' "$TMP/uc"; check "unity-cli.md: 두 ≠ 줄 · 재설치 금지" $?
+grep -qF 'Unity 프로젝트면 씬 · 에셋 값을 재기 전에 `unity status` 한 번' "$WT"; check "work.md: 조사 첫머리 연결 확인 한 줄" $?
+grep -qF 'W-014 미리보기 그림을 못 만들었으면(에디터 꺼짐 등) 경로 뒤 괄호에 사유' "$FT"; check "feature.md: 미리보기 못 만든 사유는 보는 페이지 괄호" $?
+# 6장 Editor 경계 · 참고
+grep -qF '`#if UNITY_EDITOR` 안에만 있지 않은가' "$REV" && grep -qF '`UnityEditor` API를 런타임 어셈블리에서 보호 없이' "$REV" && grep -qF '`[Conditional]` 메서드의 선언까지 사라진다고 가정하지 않는가' "$REV"; check "reviewer: Unity Editor 경계 한 줄" $?
+grep -qF '2의 게임이 이 기능과 맞지 않으면(다른 부분만 닮음) 그렇다고 이유 한 줄 적고 3으로 채운다' "$WT"; check "work.md 참고: references.games가 안 맞으면 이유 + 3으로" $?
+# 7장 steps 흐름
+grep -qF '`docs(<기능>): [record] <Summary>`' "$R/commit.md" && grep -qF '`git diff --stat`으로 바뀐 줄 수' "$R/commit.md" && grep -qF '`무시됨`으로 적는다' "$R/commit.md"; check "commit.md: 기록 커밋 [record] · 줄 끝 · 무시됨 세 줄" $?
+grep -q '^| 무시됨 | |$' "$FT"; check "feature.md: 수정 파일 구분 값 무시됨" $?
+! grep -rniE '아주르|세키로|sekiro|blade_bot|RPG_2025|DobakYongsa|Unity-RPG|portfolio' "$ROOT/guides" "$ROOT/tests/fixtures/rule-check" "$ROOT/templates/rule-checks.json" "$RC"; check "고정 이름 없음 (1.5.0 새 · 바뀐 파일: guides · rule-check · 템플릿)" $?
+nb="$(run_hook "$TMP/ok" | ctx_of | inst_count)"; nl="$(run_hook "$TMP/learn" | ctx_of | inst_count)"; nw="$(run_hook "$TMP/old" | ctx_of | inst_count)"
+[ "$nb" -le 6354 ] && [ "$nl" -le 6776 ] && [ "$nw" -le 6974 ] && [ "$ns" -le 6369 ] || echo "  build $nb · learn $nl · learn + 경고 $nw · steps $ns"
+[ "$nb" -le 6354 ] && [ "$nl" -le 6776 ] && [ "$nw" -le 6974 ] && [ "$ns" -le 6369 ]; check "주입 글자 수 1.4.0 이하 (build $nb ≤ 6,354 · learn $nl ≤ 6,776 · learn + 경고 $nw ≤ 6,974 · steps $ns ≤ 6,369)" $?
 
 # 8. 매니페스트 설명에 아직 없는 기능(CAPABILITIES ⏳)을 적지 않는다
 ! grep -E '"description".*(/fix|/feature|기계적 검증)' "$ROOT/.claude-plugin/plugin.json" >/dev/null; check "plugin.json 설명에 없는 기능 없음" $?

@@ -2,8 +2,9 @@
 
 질문 수준·컨디션과 무관하게 일정 수준 이상의 결과가 나오게 하는 개인 게임 개발용 Claude Code 플러그인.
 
-> **현재 1.5.0**
+> **현재 1.6.0**
 > 1.0 — 규칙 주입·learn/build 모드·기록 템플릿이 실제 프로젝트(Unity)에서 한 바퀴 돈 상태. `/feature` 등 스킬·분석기는 이후 단계.
+> 지원 엔진: Unity, Roblox (1.6.0, 최소 — 원본 위치 · 확인 수단 · 서버 권한 규칙만. 나머지 규칙은 실사용에서 더함).
 > 지금 있는 것은 규칙 주입, 템플릿, 프로젝트 적용·갱신 명령(`/zoe-pipeline:init`, `/zoe-pipeline:update`), 외부 자료 대조 명령(`/zoe-pipeline:ingest`), 기능 끝 독립 리뷰 에이전트, 세션 진단 스크립트(`tools/session-stats.py`), 기능 지표 도구(`tools/feature-stats.py`), 정규식 규칙 검사 도구(`tools/rule-check.py`), Unity YAML 읽기 도구(`tools/unity-yaml.py`), 설계 게이트 전 `보는 페이지:` · 참고 칸을 확인하는 첫 강제 hook입니다. 개발 흐름 스킬(`/fix`, `/feature` 등)·컴파일 hook·분석기는 아직 없습니다 (`CAPABILITIES.md`의 ⏳ 항목).
 
 ## 설치
@@ -52,9 +53,9 @@ init은 이 게임이 닮고 싶은 게임 1~3개(`references.games`)를 한 번
 
 | 키 | 값 | 뜻 |
 |---|---|---|
-| `pipeline` | `1.5.0` | 이 프로젝트가 맞춘 플러그인 버전. 설치본과 다르면 세션 시작 시 경고 |
+| `pipeline` | `1.6.0` | 이 프로젝트가 맞춘 플러그인 버전. 설치본과 다르면 세션 시작 시 경고 |
 | `mode` | `learn` / `build` | 게임플레이 코드를 누가 쓰는가의 기본값 |
-| `engine` | `unity` | `rules/<engine>-style.md`, `rules/<engine>-assets.md`를 주입 |
+| `engine` | `unity` / `roblox` | `rules/<engine>-style.md`, `rules/<engine>-assets.md`를 주입 (있는 파일만). init은 `ProjectSettings/ProjectVersion.txt`면 `unity`, Rojo 프로젝트 파일 `default.project.json`이면 `roblox` |
 | `commit` | `never` / `on-request` / `steps` | 커밋 권한. `steps`는 설계 승인 뒤 기능 브랜치를 만들고 구현 단계마다 커밋 (아래 "단계 커밋") |
 | `references` | `{ "games": [], "code": [] }` | 기능마다 설계 전에 보는 참고의 프로젝트 기본값. `games` 닮고 싶은 게임, `code` 구현을 볼 곳(내 참고 프로젝트 경로 · 공개 저장소 · 샘플). 비어 있어도 된다 |
 
@@ -180,14 +181,14 @@ python tools/unity-yaml.py refs <GUID | 에셋 경로>                    # GUID
 |---|---|
 | `.claude-plugin/` | 플러그인 매니페스트, 마켓플레이스 정의 |
 | `hooks/` | 세션 시작 시 규칙 주입(`session-start`), 설계 게이트 전 `보는 페이지:` 칸 확인(`design-gate`). `run-hook.cmd`는 Windows·Unix 겸용 실행기 |
-| `rules/` | 1층 규칙. 작업(W) · 버그 패턴(B) · 코드(C) · 에셋(A) · 커밋(G) |
+| `rules/` | 1층 규칙. 작업(W) · 버그 패턴(B) · 코드(C) · 에셋(A) · 커밋(G). 엔진 파일은 `unity-style` · `unity-assets` · `roblox-style` |
 | `agents/` | 독립 리뷰 에이전트 `reviewer` (작성 대화 없이 diff · feature.md · 규칙만 봄, work.md는 읽지 않음) |
 | `skills/` | 명령. `init`(처음 적용), `update`(버전 올리기·값 변경), `ingest`(외부 자료 대조 보고서, 홈 폴더에만 저장) |
-| `templates/` | 기능 기록(feature · work), learn 모드 과제지(assignment), 기본값 표, `pipeline.json`, 새 프로젝트용 CLAUDE.md 뼈대(작업 → 먼저 읽을 문서 표), 규칙 검사 설정(rule-checks, 빈 목록), Unity 폴더 구조 제안 · 문서 주인 · 도메인 규칙 파일 자리(unity-layout), UI Toolkit 규칙(ui-toolkit), 설명 스킬에 넘기는 주제(explain-topic), 규정 체크리스트 |
-| `guides/` | 디버깅 절차(순서가 꼬이는 버그는 순서도부터, 실패했을 때 — 원인 분류 · 다시 시도 상한 · 통과시키려고 하지 않는 것), 형식 검증 정책(FORMAL_VERIFY), Unity CLI 콘솔 확인 · 에디터가 응답하지 않을 때(unity-cli), Rider에서 단계 커밋 보고 고치기(review-in-ide) |
+| `templates/` | 기능 기록(feature · work), learn 모드 과제지(assignment), 기본값 표, `pipeline.json`, 새 프로젝트용 CLAUDE.md 뼈대(작업 → 먼저 읽을 문서 표), 규칙 검사 설정(rule-checks, 빈 목록), Unity 폴더 구조 제안 · 문서 주인 · 도메인 규칙 파일 자리(unity-layout), 로블록스 Rojo 폴더 구조 · git 무시 대상(roblox-layout), UI Toolkit 규칙(ui-toolkit), 설명 스킬에 넘기는 주제(explain-topic), 규정 체크리스트 |
+| `guides/` | 디버깅 절차(순서가 꼬이는 버그는 순서도부터, 실패했을 때 — 원인 분류 · 다시 시도 상한 · 통과시키려고 하지 않는 것), 형식 검증 정책(FORMAL_VERIFY), Unity CLI 콘솔 확인 · 에디터가 응답하지 않을 때(unity-cli), 로블록스 Rojo · Studio 연결 확인 · 정적 확인 · 응답이 없을 때(roblox-studio), Rider에서 단계 커밋 보고 고치기(review-in-ide) |
 | `tools/` | 세션 진단 `session-stats.py`, 기능 지표 `feature-stats.py`, 정규식 규칙 검사 `rule-check.py`, Unity YAML 읽기 `unity-yaml.py` |
 | `metrics/` | 기준선 CSV 형식 |
-| `tests/` | hook · 도구 테스트 (`fixtures/`에 예제 세션 · Unity YAML · 기능 기록 · 규칙 검사 프로젝트) |
+| `tests/` | hook · 도구 테스트 (`fixtures/`에 예제 세션 · Unity YAML · 기능 기록 · 규칙 검사 프로젝트 · Rojo 프로젝트 파일) |
 | `CAPABILITIES.md` | 파이프라인이 가진 기능 목록 (P-ID). `/ingest`의 대조 기준 |
 | `CHANGELOG.md` | 버전별 변경 내역 |
 

@@ -24,13 +24,13 @@ INSTALL_LEN=65
 inst_count() { python3 -c 'import sys; c=sys.stdin.buffer.read().decode("utf-8"); r=sys.argv[1][1:]; print(len(c)+c.count(r)*(int(sys.argv[2])-len(r)))' "x$ROOT" "$INSTALL_LEN"; }
 # additionalContext 제한은 10,000자. 넘으면 파일 경로 + 앞 2,000자 미리보기만 들어간다 → 70%를 예산으로
 BUDGET=7000
-# 규칙 파일의 모든 ID(### X-NNN)가 주입 본문에 줄 머리로 정확히 한 번
+# 규칙 파일의 모든 ID(### X-NNN)가 주입 본문에 줄 머리로 정확히 한 번. 인자: 기대 개수, 규칙 파일…
 ID_CHECK='
 import re,sys
 ctx=sys.stdin.buffer.read().decode("utf-8")
-ids=[m for f in sys.argv[1:] for m in re.findall(r"^### ([A-Z]-\d{3}) ", open(f,encoding="utf-8").read(), re.M)]
+ids=[m for f in sys.argv[2:] for m in re.findall(r"^### ([A-Z]-\d{3}) ", open(f,encoding="utf-8").read(), re.M)]
 bad=[i for i in ids if len(re.findall(r"^"+i+r" ", ctx, re.M))!=1]
-if bad or len(ids)!=49: print("  ids=%d bad=%s" % (len(ids), bad)); sys.exit(1)
+if bad or len(ids)!=int(sys.argv[1]): print("  ids=%d bad=%s" % (len(ids), bad)); sys.exit(1)
 '
 # "- X-: 경로" 줄 → 경로 목록. 존재 확인은 bash로 한다 (테스트의 ROOT는 /c/… 형식이라 Windows python이 못 찾음)
 detail_paths() { local l; while IFS= read -r l; do [[ $l =~ ^-\ [A-Z]-:\ (.+)$ ]] && printf '%s\n' "${BASH_REMATCH[1]}"; done; }
@@ -64,7 +64,7 @@ done
 [[ $ctx != *"- 이유:"* && $ctx != *"- 강제:"* ]]; check "정상 설정: 이유·강제 칸 주입 안 함" $?
 n="$(printf '%s' "$ctx" | inst_count)"
 [ "$n" -le "$BUDGET" ]; check "정상 설정(build): 본문 ${n}자(설치 경로 기준) <= ${BUDGET}자" $?
-printf '%s' "$ctx" | python3 -c "$ID_CHECK" "$ROOT"/rules/*.md; check "정상 설정: rules/*.md의 모든 규칙 ID가 한 번씩 (49개, B-003 +1)" $?
+printf '%s' "$ctx" | python3 -c "$ID_CHECK" 49 "$ROOT"/rules/{common,bugs,unity-style,unity-assets,commit}.md; check "정상 설정: unity 규칙 파일의 모든 규칙 ID가 한 번씩 (49개)" $?
 printf '%s' "$ctx" | paths_ok 5; check "정상 설정: 상세 경로 5개가 실제 파일" $?
 [[ $ctx == *"build — "* ]]; check "정상 설정: build 모드 문구" $?
 [[ $ctx == *"쪽지시험은 사용자가 요청할 때만"* ]]; check "정상 설정: build 쪽지시험은 요청 시만" $?
@@ -122,7 +122,7 @@ awk '/^## 수정 파일/,/^## 지적/' "$ROOT/templates/feature.md" | grep -qF '
 [[ $ctx == *"- A- 파일 안내: 미리보기(W-014)"*"1/60초 간격"* ]]; check "정상 설정: Unity 미리보기 안내에 1/60초 표" $?
 ! grep -qE 'script eval|report\.md|Artifact|아티팩트' "$R/common.md" "$R/commit.md"; check "common.md·commit.md 엔진·도구·파일 이름 없음 (1.1.1, W-007 예외 줄의 프리팹은 제외)" $?
 sev="$(grep -h '^- 심각도:' "$R"/*.md | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
-[ "$sev" = " 16 - 심각도: MUST; 6 - 심각도: NIT; 27 - 심각도: SHOULD;" ] || { echo "  $sev"; false; }; check "심각도 개수 MUST 16 · SHOULD 27 · NIT 6 (W-014 승격 +1/-1, C-024 +1, B-003 +1)" $?
+[ "$sev" = " 17 - 심각도: MUST; 6 - 심각도: NIT; 28 - 심각도: SHOULD;" ] || { echo "  $sev"; false; }; check "심각도 개수 MUST 17 · SHOULD 28 · NIT 6 (W-014 승격 +1/-1, C-024 +1, B-003 +1, 1.6.0 C-025 · C-026 +1 · +1)" $?
 # 1.2.0 보여 주기: W-014 MUST 본문
 w014="$(printf '%s
 ' "$ctx" | grep '^W-014 ')"
@@ -397,7 +397,7 @@ for c in ok old learn; do run_hook "$TMP/$c" | ctx_of; printf '\n'; done > "$TMP
 ! grep -qE 'review\.md|spec\.md|design\.md' "$TMP/allctx"; check "주입 본문에 review.md · spec.md · design.md 없음" $?
 # 단계 커밋
 grep -qF '`steps`면 구현 단계마다 커밋한다' "$R/commit.md" && grep -q '^## `commit: steps` 흐름' "$R/commit.md" && grep -qF '`<type>(<기능>): [step N] <Summary>`' "$R/commit.md" && grep -qF 'feat(parry-window): [step 2]' "$R/commit.md"; check "commit.md: steps 설명 · 흐름 절 · 메시지 형식 예시" $?
-! grep -qiE 'rider|unity|유니티|powershell|bash' "$R/commit.md" "$R/bugs.md"; check "commit.md · bugs.md에 엔진 · 셸 · IDE 이름 없음 (common.md W-011의 기존 출처 순서는 제외)" $?
+! grep -qiE 'rider|unity|유니티|powershell|bash' "$R/commit.md" "$R/bugs.md" "$R/common.md"; check "common.md · commit.md · bugs.md에 엔진 · 셸 · IDE 이름 없음 (1.6.0: W-011 출처 순서도 엔진 무관으로)" $?
 mkdir -p "$TMP/stepsp/.claude"; printf '{ "pipeline": "%s", "mode": "build", "engine": "unity", "commit": "steps" }' "$VER" > "$TMP/stepsp/.claude/pipeline.json"
 sctx="$(run_hook "$TMP/stepsp" | ctx_of)"
 [[ $sctx == *"단계마다 그 단계 파일만 커밋 (rules/commit.md steps 절)"* && $sctx != *"## 경고"* ]]; check "steps: 커밋 문구 주입, 경고 없음" $?
@@ -538,6 +538,58 @@ grep -q '^| 무시됨 | |$' "$FT"; check "feature.md: 수정 파일 구분 값 �
 nb="$(run_hook "$TMP/ok" | ctx_of | inst_count)"; nl="$(run_hook "$TMP/learn" | ctx_of | inst_count)"; nw="$(run_hook "$TMP/old" | ctx_of | inst_count)"
 [ "$nb" -le 6354 ] && [ "$nl" -le 6776 ] && [ "$nw" -le 6974 ] && [ "$ns" -le 6369 ] || echo "  build $nb · learn $nl · learn + 경고 $nw · steps $ns"
 [ "$nb" -le 6354 ] && [ "$nl" -le 6776 ] && [ "$nw" -le 6974 ] && [ "$ns" -le 6369 ]; check "주입 글자 수 1.4.0 이하 (build $nb ≤ 6,354 · learn $nl ≤ 6,776 · learn + 경고 $nw ≤ 6,974 · steps $ns ≤ 6,369)" $?
+
+# 16. 1.6.0 로블록스 최소 지원
+RB="$R/roblox-style.md"; RL="$ROOT/templates/roblox-layout.md"; RS="$ROOT/guides/roblox-studio.md"
+! grep -qiE 'roblox|luau|rojo|studio|remoteevent|로블록스' "$R/common.md" "$R/bugs.md" "$R/commit.md"; check "엔진 무관 파일(common · bugs · commit)에 Roblox · Luau · Rojo · Studio · RemoteEvent 없음" $?
+[ "$(cat "$R"/*.md | grep -cE '^### [A-Z]-[0-9]{3} ')" -eq 51 ]; check "rules/*.md 규칙 ID 51개 (1.5.0 49 + 2)" $?
+grep -q '^### C-025 ' "$RB" && grep -q '^### C-026 ' "$RB" && [ "$(grep -l '^### C-02[56] ' "$R"/*.md | wc -l)" -eq 1 ]; check "C-025 · C-026은 roblox-style.md에만" $?
+awk '/^### C-025 /,/^- 출처/' "$RB" | grep -q '^- 심각도: MUST$' && awk '/^### C-026 /,/^- 출처/' "$RB" | grep -q '^- 심각도: SHOULD$'; check "C-025 MUST(서버 권한) · C-026 SHOULD(배치)" $?
+rb_ctx() { # $1 폴더 이름, $2 pipeline.json 내용 → 본문
+  mkdir -p "$TMP/$1/.claude"; printf '%s' "$2" > "$TMP/$1/.claude/pipeline.json"; run_hook "$TMP/$1" | ctx_of
+}
+for spec in "rbuild|{ \"pipeline\": \"$VER\", \"mode\": \"build\", \"engine\": \"roblox\", \"commit\": \"on-request\" }" \
+            "rlearn|{ \"pipeline\": \"$VER\", \"mode\": \"learn\", \"engine\": \"roblox\" }" \
+            "rwarn|{ \"pipeline\": \"0.0.9\", \"mode\": \"turbo\", \"engine\": \"roblox\" }"; do
+  nm="${spec%%|*}"; c="$(rb_ctx "$nm" "${spec#*|}")"
+  notes_in_ctx "$c" 5 "$R/common.md" "$R/bugs.md" "$RB" "$R/commit.md"; check "roblox $nm: 안내 줄(원본 · 확인 · 확인 못 할 때 + 공통 2) 주입" $?
+  [[ $c == *"- C- 파일 안내: 원본: "*"Studio MCP"* && $c == *"- C- 파일 안내: 확인(W-008): "*"luau-lsp"*"selene"* && $c == *"- C- 파일 안내: 확인 못 할 때: "*"환경 대기"* ]]; check "roblox $nm: 원본 · 확인 · 확인 못 할 때 안내" $?
+  [[ $c == *$'\n'"C-025 MUST "*"타입 · 범위 · 소유 · 빈도"* && $c == *$'\n'"C-026 SHOULD "* ]]; check "roblox $nm: C-025 전문 · C-026 색인" $?
+  printf '%s' "$c" | python3 -c "$ID_CHECK" 23 "$R"/{common,bugs,roblox-style,commit}.md; check "roblox $nm: 규칙 ID 23개가 한 번씩" $?
+  u_hit=0
+  for f in "$R"/unity-*.md; do
+    while IFS= read -r l; do l="${l%$'\r'}"; case "$l" in "> 출처:"*) ;; "> "*) [[ $c != *"${l#> }"* ]] || u_hit=1 ;; esac; done < "$f"
+  done
+  [ "$u_hit" -eq 0 ] && [[ $c != *"C-003"* && $c != *"A-00"* ]]; check "roblox $nm: unity-* 안내 줄 · 규칙 없음" $?
+  printf '%s' "$c" | paths_ok 4; check "roblox $nm: 상세 경로 4개(W · B · C · G)" $?
+  n="$(printf '%s' "$c" | inst_count)"; echo "  roblox $nm ${n}자"
+  [ "$n" -le "$BUDGET" ]; check "roblox $nm: 본문 ${n}자 <= ${BUDGET}자" $?
+done
+# unity 주입은 1.5.0과 바이트까지 같다 (판 번호 · 플러그인 경로만 바꿔 비교)
+if git -C "$ROOT" rev-parse -q --verify 'v1.5.0^{commit}' >/dev/null; then
+  OLD="$TMP/v150"; mkdir -p "$OLD"; git -C "$ROOT" archive v1.5.0 | tar -x -C "$OLD"
+  for spec in "ok|build" "learn|learn" "old|learn + 경고" "stepsp|steps"; do
+    d="${spec%%|*}"; mkdir -p "$TMP/o_$d/.claude"
+    sed "s/\"$VER\"/\"1.5.0\"/" "$TMP/$d/.claude/pipeline.json" > "$TMP/o_$d/.claude/pipeline.json"
+    a="$(CLAUDE_PLUGIN_ROOT="$OLD" CLAUDE_PROJECT_DIR="$TMP/o_$d" bash "$OLD/hooks/run-hook.cmd" session-start | ctx_of)"
+    b="$(run_hook "$TMP/$d" | ctx_of)"
+    a="${a//$OLD/@}"; a="${a//1.5.0/@V}"; b="${b//$ROOT/@}"; b="${b//$VER/@V}"
+    [ "$a" = "$b" ]; check "unity ${spec#*|}: 주입 본문이 1.5.0과 같음" $?
+  done
+else
+  check "unity 주입 1.5.0 비교: 태그 v1.5.0 없음" 1
+fi
+grep -qF '`default.project.json`이 있으면 `roblox`' "$ROOT/skills/init/SKILL.md" && grep -qF '| `engine` | `unity`, `roblox` |' "$ROOT/skills/init/SKILL.md"; check "init: Rojo 프로젝트 파일이 있으면 roblox" $?
+FXR="$ROOT/tests/fixtures/roblox"; [ -f "$FXR/default.project.json" ] && [ ! -e "$FXR/ProjectSettings" ] && python3 -c 'import json,sys;t=json.load(open(sys.argv[1],encoding="utf-8"))["tree"];assert t["ServerScriptService"]["Server"]["$path"]=="src/server"' "$FXR/default.project.json"; check "init 감지 fixture: Rojo 프로젝트 파일만 있음 (→ roblox)" $?
+grep -qF 'roblox-layout.md' "$ROOT/skills/init/SKILL.md" && [ -f "$RL" ]; check "init이 roblox-layout.md를 제안" $?
+grep -qF 'src/server/' "$RL" && grep -qF 'src/client/' "$RL" && grep -qF 'src/shared/' "$RL" && grep -qF 'sourcemap.json' "$RL" && grep -qF '/*.rbxl.lock' "$RL" && grep -qF 'Docs/features/*/work.md' "$RL"; check "roblox-layout.md: 서버 · 클라이언트 · 공용 폴더 · git 무시 대상" $?
+grep -q '^## 문서 주인' "$RL" && grep -qF '**사람 검토**' "$RL" && grep -qF '**AI 관리**' "$RL" && grep -qF 'Docs/features/' "$RL"; check "roblox-layout.md: 문서 주인 표 · 기능 기록 위치" $?
+grep -q '^## 연결 확인 순서' "$RS" && awk '/^## 연결 확인 순서/,/^## 정적/' "$RS" | grep -qE '^1\. `rojo serve`' && awk '/^## 연결 확인 순서/,/^## 정적/' "$RS" | grep -qE '^3\. Studio MCP'; check "roblox-studio.md: 연결 확인 순서 rojo serve → 플러그인 → MCP" $?
+[ "$(awk '/^## 응답이 없을 때/,0' "$RS" | grep -cE '^\| (`rojo serve` 꺼짐|플러그인 연결 끊김|MCP 연결 안 됨|Studio 꺼짐)')" -eq 4 ]; check "roblox-studio.md: 응답 없음 표 네 행" $?
+grep -qF '정적 확인(타입 검사 · 린트) 통과를 플레이 동작 통과로 봄' "$RS" && grep -qF '한 명 플레이만으로 통과로 봄' "$RS" && grep -qF 'Server & Clients' "$RS"; check "roblox-studio.md: 통과로 치지 않는 것 두 줄 · 여러 플레이어 테스트" $?
+grep -qF 'Studio MCP 도구 목록은 기억으로 쓰지 않는다' "$RS" && grep -qF '`시연` 행은 AI가 `통과`로 채우지 않는다' "$RS"; check "roblox-studio.md: MCP 도구 목록 · 시연 행" $?
+grep -qF 'guides/roblox-studio.md `연결 확인 순서`' "$WT"; check "work.md: 로블록스 조사 첫머리 연결 확인" $?
+[[ $(run_hook "$TMP/ok" | ctx_of) != *"roblox"* ]]; check "unity: roblox 안내 · 경로 없음" $?
 
 # 8. 매니페스트 설명에 아직 없는 기능(CAPABILITIES ⏳)을 적지 않는다
 ! grep -E '"description".*(/fix|/feature|기계적 검증)' "$ROOT/.claude-plugin/plugin.json" >/dev/null; check "plugin.json 설명에 없는 기능 없음" $?

@@ -20,7 +20,7 @@ argument-hint: "[learn|build] [never|on-request|steps]"
    |---|---|---|
    | `mode` | `learn`, `build` | `learn` |
    | `commit` | `never`, `on-request`, `steps` | `never` |
-   | `engine` | `unity` | 프로젝트에 `ProjectSettings/ProjectVersion.txt`가 있으면 `unity`. 없으면 `unity`로 두고 "엔진 감지 못 함"을 알린다 |
+   | `engine` | `unity`, `roblox` | 프로젝트에 `ProjectSettings/ProjectVersion.txt`가 있으면 `unity`. 없고 프로젝트 루트에 Rojo 프로젝트 파일 `default.project.json`이 있으면 `roblox` (보고에 감지 근거 한 줄). 둘 다 없으면 `unity`로 두고 "엔진 감지 못 함"을 알린다 |
    인자에 허용되지 않은 값이 있으면 만들지 말고 허용 값을 알려 준다.
 
 3. **이미 있으면** — `.claude/pipeline.json`이 있으면 아무것도 바꾸지 않는다. 현재 내용을 보여 주고 "이미 적용되어 있습니다. 버전 올리기나 mode·commit 변경은 `/zoe-pipeline:update`를 쓰세요"로 끝낸다.
@@ -49,6 +49,11 @@ argument-hint: "[learn|build] [never|on-request|steps]"
    - `Assets/` 아래에 직접 만든 에셋·코드가 아직 없으면: 만들 폴더 목록을 보여 주고 "만들까요?"로 묻는다. 사용자가 확인하면 빈 폴더와 CLAUDE.md 네 곳(루트 · `Docs/` · `Assets/Code/` · `Assets/GameModules/`)의 머리 줄만 만든다
    - 이미 있으면: 어떤 폴더를 어디로 옮길지와 깨질 수 있는 참조(코드 안 `"Assets/…"` 경로 문자열, `Resources` 경로, 네임스페이스, 문서 속 경로)만 표로 보고한다. 이동은 따로 작업으로 한다 (`.meta`가 같이 가야 참조가 유지된다, G-002)
    - UI Toolkit을 쓰면(`Assets/` 아래에 `.uxml` · `.uss` 파일이 있으면, 파일 이름만 확인): `../../templates/ui-toolkit.md`를 `Docs/rules/UI.md`로 복사하고 CLAUDE.md에서 "만들기 전에 참조"로 잇는 것을 **제안만** 한다 (강제 아님, 쓸지는 사용자). 아직 UI가 없으면 "UI Toolkit을 쓰게 되면 이 템플릿이 있다"고 한 줄만
+
+5-0. **폴더 구조 제안 (로블록스만)** — `engine`이 `roblox`이면 이 스킬의 기본 디렉터리에서 `../../templates/roblox-layout.md`를 읽고, 지금 프로젝트의 `src/`·`Docs/` 폴더 이름과 `default.project.json`의 `$path` 매핑만 비교해 **제안만** 한다. 폴더를 만들거나 옮기지 않는다.
+   - `src/` 아래에 직접 짠 코드가 아직 없으면: 만들 폴더 목록을 보여 주고 "만들까요?"로 묻는다. 사용자가 확인하면 빈 폴더와 CLAUDE.md 세 곳(루트 · `Docs/` · `src/`)의 머리 줄만 만든다
+   - 이미 있으면: 템플릿과 다른 폴더 · 매핑만 표로 보고한다. 이동은 따로 작업으로 한다 (프로젝트 파일의 `$path`가 같이 바뀌어야 한다)
+   - `.gitignore` 제안(5-1)에 템플릿 `## git 무시 대상`의 줄 중 없는 것을 함께 넣는다
 
 5-1. **`.gitignore` 제안** — 기능 작업 메모(`Docs/features/<기능>/work.md`)는 커밋하지 않는 파일이다. 프로젝트 `.gitignore`에 `Docs/features/*/work.md` 줄이 없으면 그 한 줄을 넣자고 **제안만** 한다 (파일은 고치지 않는다)
 

@@ -2,6 +2,19 @@
 
 > `/ingest` 보고서(intake)는 저장소에 두지 않는다. 실행한 사람의 홈 폴더(`~/.claude/zoe-pipeline/intake/`)에만 저장되고, 반영할 때 결론만 여기 남긴다.
 
+## 1.6.0 — 2026-12-15
+
+로블록스 엔진 최소 지원. `engine: roblox`면 로블록스 안내 줄과 새 규칙 두 개가 주입된다. 나머지 로블록스 규칙은 실사용에서 같은 지적이 두 번 나올 때 더한다 (설계 8-9). 유니티 프로젝트의 주입 본문은 1.5.0과 같다.
+
+- 엔진 값: `pipeline.json` `engine`에 `roblox`. init은 `ProjectSettings/ProjectVersion.txt`가 없고 프로젝트 루트에 Rojo 프로젝트 파일 `default.project.json`이 있으면 `roblox` (감지 근거를 보고). hook은 그대로 (`rules/<engine>-style.md` · `-assets.md` 중 있는 파일만 읽음)
+- 규칙: `rules/roblox-style.md` 신규 (한 파일 — 규칙이 둘뿐이라 assets 짝은 규칙이 생길 때). 머리 안내 줄 셋(주입): 원본은 Rojo가 매핑한 디스크 Luau 파일 · Studio에만 있는 것은 Studio MCP / 컴파일 없음, 정적 확인은 luau-lsp · selene / Studio · MCP · `rojo serve`가 꺼지면 `환경 대기`. **C-025** MUST 클라이언트에서 온 값은 서버에서 검사(타입 · 범위 · 소유 · 빈도), 점수 · 재화 · 보상 판정은 서버. **C-026** SHOULD 서버 전용 코드는 클라이언트가 읽는 곳에 두지 않음
+- 템플릿: `templates/roblox-layout.md` 신규 (주입 안 됨) — Rojo `src/server` · `src/client` · `src/shared` → ServerScriptService · StarterPlayerScripts · ReplicatedStorage, CLAUDE.md 세 곳, 문서 주인, git 무시 대상(`rojo init` 목록 + `Docs/features/*/work.md`). init 5-0이 제안만
+- 가이드: `guides/roblox-studio.md` 신규 (주입 안 됨) — 연결 확인 순서(`rojo serve` → Studio 플러그인 → Studio MCP), 정적 확인 명령(luau-lsp · selene · StyLua, 옵션 일부 확인 필요), 여러 플레이어 확인(Server & Clients), 통과로 치지 않는 것 두 줄, 응답이 없을 때 표 네 행. work.md 조사 첫머리에 로블록스 연결 확인 한 줄
+- 엔진 무관 정리: W-011 출처 순서 "코드·Rider → Unity 문서 → Unity 스킬" → "코드·IDE → 엔진 공식 문서 → 엔진 스킬" (SHOULD라 주입은 제목만 → 유니티 주입 변화 없음)
+- 테스트: 290 → 330개 (엔진 무관 파일 금지어에 Roblox · Luau · Rojo · Studio · RemoteEvent, 유니티 주입 1.5.0과 비교, init 감지 fixture `tests/fixtures/roblox/`)
+- 주입 글자 수 (설치 경로 기준): unity 변화 0 — build 6,354자, learn 6,776자, learn + 경고 6,974자, steps 6,369자. roblox — build 4,921자, learn 5,343자, learn + 경고 5,541자
+- 기존 프로젝트: 유니티는 플러그인 업데이트 후 `/zoe-pipeline:update` (버전만). 로블록스는 `/zoe-pipeline:init`
+
 ## 1.5.0 — 2026-12-14
 
 완료 전 상태(검증 대기 · 환경 대기 등)와 검증 판정(통과 · 실패 · 미실행)을 기록에 고정. 정규식 규칙 검사 도구 rule-check 추가 — reviewer보다 먼저 싸게. 실패 처리 · 에디터 응답 없음 안내, reviewer에 테스트 끄기 · Editor 경계 확인. steps 흐름의 줄 끝 · 무시 파일 · 기록 커밋 보완.
